@@ -46,7 +46,7 @@ export function defaultSettings(): Settings {
       downloadStatus: false,
       runAutomation: false,
       newChat: false,
-      // ligado: só aparece quando "Guardar mensagens recebidas" está ativo em Removidas
+      // ligado: sem "Guardar mensagens recebidas" (Removidas), o clique explica e abre essa aba
       restoreDeleted: true,
     },
     background: null,

@@ -125,8 +125,9 @@ export class HeaderButtons {
     }, 400);
   }
 
+  /** O botão aparece mesmo com "Guardar mensagens recebidas" desligado; aí o clique explica e abre Removidas. */
   private restoreOn(): boolean {
-    return this.app.store.settings.headerButtons.restoreDeleted && this.app.store.settings.antiDelete.enabled;
+    return this.app.store.settings.headerButtons.restoreDeleted;
   }
 
   private deletedHere(): DeletedMsg[] {
@@ -146,6 +147,7 @@ export class HeaderButtons {
     if (!id) return;
     if (!this.app.store.settings.antiDelete.enabled) {
       toast(t('restoreNeedsAntiDelete'));
+      this.app.ui.openPanel('deleted');
       return;
     }
     const list = this.deletedHere();

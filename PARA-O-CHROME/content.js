@@ -2602,7 +2602,7 @@
     noDeletedInChat: "Nenhuma mensagem apagada guardada nesta conversa.",
     restoredLabel: "Apagada pelo remetente · restaurada",
     restoredOffScreen: "Fora da tela: clique para ver",
-    restoreNeedsAntiDelete: 'Ligue "Guardar mensagens recebidas" em Removidas para usar este botão.',
+    restoreNeedsAntiDelete: 'Ligue "Guardar mensagens recebidas" aqui em Removidas. A partir daí, o que for apagado poderá ser restaurado (mensagens apagadas antes disso não têm como voltar).',
     kind_call: "Chamada agendada",
     kind_list: "Lista de opções",
     kind_dynamicImage: "Imagem dinâmica",
@@ -3147,7 +3147,7 @@
     noDeletedInChat: "No deleted messages kept for this chat.",
     restoredLabel: "Deleted by the sender · restored",
     restoredOffScreen: "Off screen: click to view",
-    restoreNeedsAntiDelete: 'Turn on "Keep received messages" under Deleted to use this button.',
+    restoreNeedsAntiDelete: 'Turn on "Keep received messages" here under Deleted. From then on, deleted messages can be restored (ones deleted before that cannot be recovered).',
     kind_call: "Scheduled call",
     kind_list: "Options list",
     kind_dynamicImage: "Dynamic image",
@@ -5257,7 +5257,7 @@ ${text}`;
         downloadStatus: false,
         runAutomation: false,
         newChat: false,
-        // ligado: só aparece quando "Guardar mensagens recebidas" está ativo em Removidas
+        // ligado: sem "Guardar mensagens recebidas" (Removidas), o clique explica e abre essa aba
         restoreDeleted: true
       },
       background: null,
@@ -41947,8 +41947,9 @@ ${text}`;
         this.reapply();
       }, 400);
     }
+    /** O botão aparece mesmo com "Guardar mensagens recebidas" desligado; aí o clique explica e abre Removidas. */
     restoreOn() {
-      return this.app.store.settings.headerButtons.restoreDeleted && this.app.store.settings.antiDelete.enabled;
+      return this.app.store.settings.headerButtons.restoreDeleted;
     }
     deletedHere() {
       const id = this.chatId();
@@ -41965,6 +41966,7 @@ ${text}`;
       if (!id) return;
       if (!this.app.store.settings.antiDelete.enabled) {
         toast(t("restoreNeedsAntiDelete"));
+        this.app.ui.openPanel("deleted");
         return;
       }
       const list = this.deletedHere();
