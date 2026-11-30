@@ -5,22 +5,25 @@ import type { Settings } from '../../shared/types';
 
 const BLUR = 'filter: blur(6px) !important; transition: filter .15s ease !important;';
 const REVEAL = 'filter: none !important;';
+// lista principal (#pane-side) e as outras listas de conversa do lado esquerdo, como Arquivadas,
+// que abrem num painel à parte e são marcadas com data-ww-chatlist pelo ListMarker
+const LIST = ':is(#pane-side, [data-ww-chatlist])';
 
 export const BLUR_RULES: Record<string, string> = {
   blurNames: `
-    html.ww-blur-names #pane-side span[title], html.ww-blur-names #main header span[dir="auto"], html.ww-blur-names #main header span[title],
+    html.ww-blur-names ${LIST} span[title], html.ww-blur-names #main header span[dir="auto"], html.ww-blur-names #main header span[title],
     html.ww-blur-names #main [data-pre-plain-text] ~ div span[dir="auto"][aria-label] { ${BLUR} }
-    html.ww-blur-names #pane-side span[title]:hover, html.ww-blur-names #main header span:hover { ${REVEAL} }`,
+    html.ww-blur-names ${LIST} span[title]:hover, html.ww-blur-names #main header span:hover { ${REVEAL} }`,
   blurPhotos: `
-    html.ww-blur-photos #pane-side img, html.ww-blur-photos #main header img, html.ww-blur-photos #side header img { ${BLUR} }
-    html.ww-blur-photos #pane-side img:hover, html.ww-blur-photos #main header img:hover, html.ww-blur-photos #side header img:hover { ${REVEAL} }`,
-  // [data-ww-preview] é marcado por PreviewMarker (a segunda linha inteira: ✓✓, ícones, "Você:", texto);
+    html.ww-blur-photos ${LIST} img, html.ww-blur-photos #main header img, html.ww-blur-photos #side header img { ${BLUR} }
+    html.ww-blur-photos ${LIST} img:hover, html.ww-blur-photos #main header img:hover, html.ww-blur-photos #side header img:hover { ${REVEAL} }`,
+  // [data-ww-preview] é marcado por ListMarker (a segunda linha inteira: ✓✓, ícones, "Você:", texto);
   // as regras com span[dir="ltr"] ficam de reserva para a linha que ainda não foi marcada.
   blurRecent: `
-    html.ww-blur-recent #pane-side [data-ww-preview],
-    html.ww-blur-recent #pane-side [role="gridcell"] span[dir="ltr"], html.ww-blur-recent #pane-side [role="row"] div + div span[dir="ltr"] { ${BLUR} }
-    html.ww-blur-recent #pane-side [role="row"]:hover [data-ww-preview], html.ww-blur-recent #pane-side [role="listitem"]:hover [data-ww-preview],
-    html.ww-blur-recent #pane-side [role="row"]:hover span[dir="ltr"] { ${REVEAL} }`,
+    html.ww-blur-recent ${LIST} [data-ww-preview],
+    html.ww-blur-recent ${LIST} [role="gridcell"] span[dir="ltr"], html.ww-blur-recent ${LIST} [role="row"] div + div span[dir="ltr"] { ${BLUR} }
+    html.ww-blur-recent ${LIST} [role="row"]:hover [data-ww-preview], html.ww-blur-recent ${LIST} [role="listitem"]:hover [data-ww-preview],
+    html.ww-blur-recent ${LIST} [role="row"]:hover span[dir="ltr"] { ${REVEAL} }`,
   blurConversation: `
     html.ww-blur-conv #main .message-in, html.ww-blur-conv #main .message-out { ${BLUR} }
     html.ww-blur-conv #main .message-in:hover, html.ww-blur-conv #main .message-out:hover { ${REVEAL} }`,
@@ -38,6 +41,7 @@ const CLASS_OF: Record<string, string> = {
 };
 
 const PREVIEW_ATTR = 'data-ww-preview';
+const LIST_ATTR = 'data-ww-chatlist';
 
 /**
  * Acha, em cada conversa da lista, a segunda linha (a prévia da última mensagem) e marca o bloco
@@ -46,22 +50,26 @@ const PREVIEW_ATTR = 'data-ww-preview';
  * do contato, sobe até o bloco cujo irmão seguinte fica abaixo dele — esse irmão é a segunda linha.
  * Fixar/silenciar/contador de não lidas (à direita) continuam visíveis quando estão num bloco à parte.
  */
-class PreviewMarker {
+class ListMarker {
   private observer: MutationObserver | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
+  private previews = false;
 
-  toggle(on: boolean): void {
-    if (on && !this.observer) {
+  /** lists: algum desfoque da lista ligado; previews: "Prévia das mensagens na lista" ligado. */
+  toggle(lists: boolean, previews: boolean): void {
+    this.previews = lists && previews;
+    if (!this.previews) document.querySelectorAll(`[${PREVIEW_ATTR}]`).forEach((el) => el.removeAttribute(PREVIEW_ATTR));
+    if (lists && !this.observer) {
       this.observer = new MutationObserver(() => this.schedule());
       this.observer.observe(document.getElementById('app') ?? document.body, { childList: true, subtree: true, characterData: true });
-      this.schedule();
-    } else if (!on && this.observer) {
+    } else if (!lists && this.observer) {
       this.observer.disconnect();
       this.observer = null;
       if (this.timer) clearTimeout(this.timer);
       this.timer = null;
-      document.querySelectorAll(`[${PREVIEW_ATTR}]`).forEach((el) => el.removeAttribute(PREVIEW_ATTR));
+      document.querySelectorAll(`[${LIST_ATTR}]`).forEach((el) => el.removeAttribute(LIST_ATTR));
     }
+    if (lists) this.schedule();
   }
 
   private schedule(): void {
@@ -73,11 +81,12 @@ class PreviewMarker {
   }
 
   private markAll(): void {
-    const pane = document.getElementById('pane-side');
-    if (!pane) return;
-    let rows = pane.querySelectorAll<HTMLElement>('[role="row"]');
-    if (!rows.length) rows = pane.querySelectorAll<HTMLElement>('[role="listitem"]');
-    rows.forEach((row) => this.markRow(row));
+    const lists = chatLists();
+    for (const el of document.querySelectorAll<HTMLElement>(`[${LIST_ATTR}]`)) if (!lists.includes(el)) el.removeAttribute(LIST_ATTR);
+    for (const list of lists) {
+      if (list.id !== 'pane-side' && !list.hasAttribute(LIST_ATTR)) list.setAttribute(LIST_ATTR, '');
+      if (this.previews) rowsOf(list).forEach((row) => this.markRow(row));
+    }
   }
 
   private markRow(row: HTMLElement): void {
@@ -88,6 +97,38 @@ class PreviewMarker {
     });
     if (target && !target.hasAttribute(PREVIEW_ATTR)) target.setAttribute(PREVIEW_ATTR, '');
   }
+}
+
+function rowsOf(list: HTMLElement): HTMLElement[] {
+  const rows = list.querySelectorAll<HTMLElement>('[role="row"]');
+  return [...(rows.length ? rows : list.querySelectorAll<HTMLElement>('[role="listitem"]'))];
+}
+
+const ROW_SEL = '[role="row"], [role="listitem"]';
+
+/**
+ * Listas de conversa na página: os #pane-side (lista principal) e as outras listas do lado esquerdo.
+ * Arquivadas, por exemplo, não tem um contêiner com role: são [role="listitem"] soltos (com o nome
+ * em span[title]) dentro de divs comuns. Por isso parte das linhas e sobe até o bloco que junta
+ * várias delas.
+ */
+function chatLists(): HTMLElement[] {
+  const out: HTMLElement[] = [...document.querySelectorAll<HTMLElement>('#pane-side')];
+  document.querySelectorAll<HTMLElement>('#app [role="listitem"], #app [role="row"]').forEach((row) => {
+    if (row.closest('#main, #pane-side') || out.some((o) => o.contains(row))) return;
+    if (!row.querySelector('span[title]')) return;
+    out.push(listOf(row));
+  });
+  return out;
+}
+
+/** Sobe da linha até o primeiro bloco com duas ou mais linhas (ou fica no pai, se só houver uma). */
+function listOf(row: HTMLElement): HTMLElement {
+  let a = row.parentElement;
+  for (let i = 0; a && a.id !== 'app' && i < 8; i++, a = a.parentElement) {
+    if (a.querySelectorAll(ROW_SEL).length >= 2) return a;
+  }
+  return row.parentElement ?? row;
 }
 
 function secondLine(row: HTMLElement): HTMLElement | null {
@@ -103,7 +144,7 @@ function secondLine(row: HTMLElement): HTMLElement | null {
   return null;
 }
 
-const previewMarker = new PreviewMarker();
+const listMarker = new ListMarker();
 
 let styleEl: HTMLStyleElement | null = null;
 let bgEl: HTMLStyleElement | null = null;
@@ -117,7 +158,8 @@ export function applyPageStyle(s: Settings): void {
   }
   const html = document.documentElement;
   for (const [key, cls] of Object.entries(CLASS_OF)) html.classList.toggle(cls, !!(s.privacy as unknown as Record<string, boolean>)[key]);
-  previewMarker.toggle(!!s.privacy.blurRecent);
+  const p = s.privacy;
+  listMarker.toggle(!!(p.blurNames || p.blurPhotos || p.blurRecent), !!p.blurRecent);
 
   if (!bgEl) {
     bgEl = document.createElement('style');

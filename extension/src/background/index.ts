@@ -1,6 +1,6 @@
 // Service worker: abre/foca o WhatsApp Web, recarrega a aba ao instalar e faz os fetch dos webhooks.
 
-import { GEMINI_ORIGIN, defaultAiSettings, modelPath, parseGeminiResponse, type AiSettings, type GeminiRequest } from '../shared/ai';
+import { GEMINI_ORIGIN, INTERACTIONS_REVISION, INTERACTIONS_URL, defaultAiSettings, modelPath, parseGeminiResponse, parseInteractionsResponse, shouldTryInteractions, toInteractionsRequest, type AiSettings, type GeminiRequest } from '../shared/ai';
 import {
   MSG_AI_GENERATE,
   MSG_AI_MODELS,
@@ -132,13 +132,39 @@ async function geminiFetch(url: string, init: RequestInit, key: string): Promise
   }
 }
 
-async function aiGenerate(request: GeminiRequest): Promise<{ ok: boolean; text?: string; error?: string }> {
+// Depois que a Interactions API funcionou, vai direto por ela (até o background reiniciar).
+let preferInteractions = false;
+
+async function viaInteractions(request: GeminiRequest, model: string, key: string): Promise<{ ok: boolean; text?: string; error?: string }> {
+  const r = await geminiFetch(INTERACTIONS_URL, { method: 'POST', body: JSON.stringify(toInteractionsRequest(request, model)), headers: { 'Api-Revision': INTERACTIONS_REVISION } }, key);
+  const parsed = parseInteractionsResponse(r.json);
+  return parsed.ok ? { ok: true, text: parsed.text } : { ok: false, error: parsed.error === 'empty' && !r.ok ? `HTTP ${r.status}` : parsed.error };
+}
+
+async function aiGenerate(request: GeminiRequest, model?: string): Promise<{ ok: boolean; text?: string; error?: string }> {
   try {
     const ai = await aiSettings();
-    if (!ai.apiKey.trim()) return { ok: false, error: 'no_key' };
-    const r = await geminiFetch(modelPath(ai.model), { method: 'POST', body: JSON.stringify(request) }, ai.apiKey.trim());
+    const key = ai.apiKey.trim();
+    if (!key) return { ok: false, error: 'no_key' };
+    const m = model || ai.model;
+    if (preferInteractions) {
+      const viaNew = await viaInteractions(request, m, key);
+      if (viaNew.ok) return viaNew;
+    }
+    const r = await geminiFetch(modelPath(m), { method: 'POST', body: JSON.stringify(request) }, key);
     const parsed = parseGeminiResponse(r.json);
-    return parsed.ok ? { ok: true, text: parsed.text } : { ok: false, error: parsed.error || `HTTP ${r.status}` };
+    if (parsed.ok) return { ok: true, text: parsed.text };
+    const error = parsed.error || `HTTP ${r.status}`;
+    if (shouldTryInteractions(error)) {
+      const viaNew = await viaInteractions(request, m, key);
+      if (viaNew.ok) {
+        preferInteractions = true;
+        return viaNew;
+      }
+      // as duas falharam: mostra os dois erros (o do endpoint antigo primeiro)
+      return { ok: false, error: viaNew.error && viaNew.error !== error ? `${error} | Interactions: ${viaNew.error}` : error };
+    }
+    return { ok: false, error };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : String(e) };
   }
@@ -199,7 +225,8 @@ chrome.runtime.onMessage.addListener((msg: { type?: string; origin?: string } & 
     return true;
   }
   if (msg?.type === MSG_AI_GENERATE) {
-    aiGenerate((msg as unknown as { request: GeminiRequest }).request).then(sendResponse);
+    const m = msg as unknown as { request: GeminiRequest; model?: string };
+    aiGenerate(m.request, typeof m.model === 'string' ? m.model : undefined).then(sendResponse);
     return true;
   }
   if (msg?.type === MSG_AI_MODELS) {

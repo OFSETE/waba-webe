@@ -43,8 +43,26 @@ export function check(label: Child, checked: boolean, onChange: (v: boolean) => 
   return h('label', { class: 'check' }, h('input', { type: 'checkbox', checked, onchange: (e: Event) => onChange((e.target as HTMLInputElement).checked) }), h('span', null, label));
 }
 
+// endereços escritos nas dicas (ex.: "aistudio.google.com/apikey"), com ou sem https://
+const URL_IN_TEXT = /\b(?:https?:\/\/)?(?:[a-z0-9-]+\.)+(?:com|br|org|net|io|dev|app|ai)(?:\/[^\s)]*)?/gi;
+
+/** Texto com os endereços viram links que abrem numa aba nova. */
+export function linkify(text: string): Child[] {
+  const out: Child[] = [];
+  let last = 0;
+  for (const m of text.matchAll(URL_IN_TEXT)) {
+    const url = m[0].replace(/[.,;:!?]+$/, '');
+    const start = m.index ?? 0;
+    if (start > last) out.push(text.slice(last, start));
+    out.push(h('a', { href: /^https?:/i.test(url) ? url : `https://${url}`, target: '_blank', rel: 'noopener noreferrer' }, url));
+    last = start + url.length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+
 export function field(label: string, control: Child, hint?: string): HTMLElement {
-  return h('label', { class: 'field' }, label, control, hint ? h('span', { class: 'hint' }, hint) : null);
+  return h('label', { class: 'field' }, label, control, hint ? h('span', { class: 'hint' }, ...linkify(hint)) : null);
 }
 
 export function textInput(value: string, onInput: (v: string) => void, attrs: Record<string, unknown> = {}): HTMLInputElement {

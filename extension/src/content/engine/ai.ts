@@ -1,6 +1,6 @@
 // Cliente de IA do content script: monta os pedidos e pede ao background para falar com o Gemini.
 
-import { GEMINI_ORIGIN, buildReplyRequest, buildTranscribeRequest, buildTranslateRequest, type ChatTurn, type GeminiRequest, AI_HISTORY_MESSAGES } from '../../shared/ai';
+import { GEMINI_ORIGIN, isModelBusy, isModelUnavailable, pickFallbackModel, buildReplyRequest, buildTranscribeRequest, buildTranslateRequest, type ChatTurn, type GeminiRequest, AI_HISTORY_MESSAGES } from '../../shared/ai';
 import { MSG_AI_GENERATE, MSG_AI_MODELS, MSG_HAS_PERMISSION, MSG_REQUEST_PERMISSION } from '../../shared/protocol';
 import { t } from '../../shared/i18n';
 import type { App } from '../app';
@@ -20,10 +20,45 @@ export class AiClient {
     return this.app.runtime.send({ type: MSG_REQUEST_PERMISSION, origin: GEMINI_ORIGIN });
   }
 
+  private send(request: GeminiRequest, model?: string) {
+    return this.app.runtime.send<{ ok: boolean; text?: string; error?: string }>({ type: MSG_AI_GENERATE, request, model });
+  }
+
   async generate(request: GeminiRequest): Promise<string> {
     if (!this.configured) throw new Error(t('aiNoKey'));
-    const r = await this.app.runtime.send<{ ok: boolean; text?: string; error?: string }>({ type: MSG_AI_GENERATE, request });
+    let r = await this.send(request);
+    // o Google tirou o modelo do ar: troca pelo melhor disponível na conta e tenta de novo
+    if (!r?.ok && r?.error && isModelUnavailable(r.error)) {
+      const old = this.app.store.settings.ai.model;
+      const next = pickFallbackModel(await this.models().catch(() => []), old);
+      if (next) {
+        this.app.store.update('settings', (s) => void (s.ai.model = next));
+        this.app.ui.toast(t('aiModelSwitched', { old, next }), 'info');
+        r = await this.send(request, next);
+      }
+    }
+    // servidor do Google sobrecarregado: espera e tenta de novo; se continuar, usa outro modelo só neste pedido
+    if (!r?.ok && r?.error && isModelBusy(r.error)) {
+      await new Promise((res) => setTimeout(res, 2000));
+      r = await this.send(request);
+      if (!r?.ok && r?.error && isModelBusy(r.error)) {
+        const current = this.app.store.settings.ai.model;
+        const others = (await this.models().catch(() => [])).filter((m) => m.replace(/^models\//, '') !== current);
+        for (let i = 0; i < 2; i++) {
+          const alt = pickFallbackModel(others, current);
+          if (!alt) break;
+          others.splice(others.indexOf(alt), 1);
+          const tryAlt = await this.send(request, alt);
+          if (tryAlt?.ok && tryAlt.text) {
+            this.app.ui.toast(t('aiModelBusyUsed', { model: current, alt }), 'info');
+            return tryAlt.text;
+          }
+          if (!(tryAlt?.error && isModelBusy(tryAlt.error))) break;
+        }
+      }
+    }
     if (!r?.ok || !r.text) {
+      if (r?.error && isModelBusy(r.error)) throw new Error(t('aiBusy'));
       if (r?.error === 'no_permission') throw new Error(t('aiNoPermission'));
       throw new Error(r?.error || 'IA');
     }
@@ -52,6 +87,6 @@ export class AiClient {
   }
 
   async test(): Promise<string> {
-    return this.generate({ contents: [{ role: 'user', parts: [{ text: 'Responda apenas: OK' }] }], generationConfig: { temperature: 0, maxOutputTokens: 16 } });
+    return this.generate({ contents: [{ role: 'user', parts: [{ text: 'Responda apenas: OK' }] }], generationConfig: { temperature: 0, maxOutputTokens: 256 } });
   }
 }

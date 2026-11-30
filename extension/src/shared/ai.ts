@@ -2,7 +2,9 @@
 // Funções puras para montar pedidos e ler respostas — o envio fica no background.
 
 export const GEMINI_ORIGIN = 'https://generativelanguage.googleapis.com';
-export const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
+// O Google aposenta modelos de tempos em tempos; quando o escolhido some, AiClient troca sozinho
+// por outro da conta (pickFallbackModel).
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
 /** A referência manda as últimas 20 mensagens de texto da conversa como contexto (app.min.js, evento newMsg). */
 export const AI_HISTORY_MESSAGES = 20;
 
@@ -40,6 +42,40 @@ export interface GeminiRequest {
   systemInstruction?: { parts: GeminiPart[] };
   contents: { role: 'user' | 'model'; parts: GeminiPart[] }[];
   generationConfig?: { temperature?: number; maxOutputTokens?: number };
+}
+
+/** Erro do Gemini que significa "este modelo não existe mais / não está liberado para a sua chave". */
+export function isModelUnavailable(error: string): boolean {
+  return /no longer available|not found for API version|is not found|is not supported for generateContent|has been deprecated|was deprecated|HTTP 404/i.test(error);
+}
+
+/** Erro de sobrecarga temporária do Google ("high demand", 503, 429 por excesso no servidor). */
+export function isModelBusy(error: string): boolean {
+  return /high demand|overloaded|currently unavailable|UNAVAILABLE|try again later|HTTP 503|HTTP 500|RESOURCE_EXHAUSTED/i.test(error);
+}
+
+function versionOf(name: string): number[] {
+  return (/gemini-([\d.]+)/.exec(name)?.[1] ?? '0').split('.').map(Number);
+}
+
+function newerFirst(a: string, b: string): number {
+  const va = versionOf(a);
+  const vb = versionOf(b);
+  for (let i = 0; i < Math.max(va.length, vb.length); i++) if ((vb[i] ?? 0) !== (va[i] ?? 0)) return (vb[i] ?? 0) - (va[i] ?? 0);
+  return 0;
+}
+
+/**
+ * Modelo para usar no lugar de um que saiu do ar: o "flash" estável mais novo da conta
+ * (sem -preview/-exp/-lite); se não houver, qualquer flash; se não, o mais novo da lista.
+ */
+export function pickFallbackModel(models: string[], current = ''): string | null {
+  const list = models.map((m) => m.replace(/^models\//, '')).filter((m) => m && m !== current.replace(/^models\//, ''));
+  const stable = list.filter((m) => /^gemini-[\d.]+-flash$/.test(m)).sort(newerFirst);
+  if (stable.length) return stable[0];
+  const flash = list.filter((m) => /flash/.test(m) && !/lite|image|tts|audio|live|embedding/.test(m)).sort(newerFirst);
+  if (flash.length) return flash[0];
+  return [...list].sort(newerFirst)[0] ?? null;
 }
 
 export function modelPath(model: string): string {
@@ -114,6 +150,69 @@ export function parseGeminiResponse(json: unknown): { ok: true; text: string } |
     .trim();
   if (!text) return { ok: false, error: j?.candidates?.[0]?.finishReason ? `empty: ${j.candidates[0].finishReason}` : 'empty' };
   return { ok: true, text };
+}
+
+/* ---------- Interactions API (o caminho novo do Google) ---------- */
+
+export const INTERACTIONS_URL = `${GEMINI_ORIGIN}/v1beta/interactions`;
+export const INTERACTIONS_REVISION = '2026-05-20';
+
+/**
+ * Erros do generateContent que valem tentar de novo pela Interactions API: as chaves novas "AQ."
+ * do AI Studio às vezes são recusadas no endpoint antigo, e o próprio Google indica o novo.
+ */
+export function shouldTryInteractions(error: string): boolean {
+  return /API key not valid|ACCESS_TOKEN_TYPE_UNSUPPORTED|Interactions API|UNAUTHENTICATED/i.test(error);
+}
+
+type InteractionContent = { type: string; text?: string; data?: string; mime_type?: string };
+
+function partToContent(p: GeminiPart): InteractionContent | null {
+  if (p.text) return { type: 'text', text: p.text };
+  if (p.inline_data) {
+    const mime = p.inline_data.mime_type;
+    const type = mime.startsWith('audio/') ? 'audio' : mime.startsWith('image/') ? 'image' : mime.startsWith('video/') ? 'video' : 'document';
+    return { type, data: p.inline_data.data, mime_type: mime };
+  }
+  return null;
+}
+
+/**
+ * Converte o pedido do generateContent para a Interactions API. Conversa com vários turnos vira um
+ * histórico em texto (Cliente/Você). Sem temperatura: os modelos 3.6+ ignoram e o Google pede para não mandar.
+ */
+export function toInteractionsRequest(req: GeminiRequest, model: string): Record<string, unknown> {
+  const system = (req.systemInstruction?.parts ?? []).map((p) => p.text ?? '').filter(Boolean).join('\n\n');
+  let input: string | InteractionContent[];
+  if (req.contents.length <= 1) {
+    input = (req.contents[0]?.parts ?? []).map(partToContent).filter((c): c is InteractionContent => !!c);
+  } else {
+    const lines = req.contents.map((c) => `${c.role === 'model' ? 'Você' : 'Cliente'}: ${c.parts.map((p) => p.text ?? '').join('\n')}`);
+    input = `Histórico da conversa:\n${lines.join('\n')}\n\nEscreva só a próxima mensagem de "Você".`;
+  }
+  const out: Record<string, unknown> = { model: model.replace(/^models\//, ''), input };
+  if (system) out.system_instruction = system;
+  if (req.generationConfig?.maxOutputTokens) out.generation_config = { max_output_tokens: req.generationConfig.maxOutputTokens };
+  return out;
+}
+
+export function parseInteractionsResponse(json: unknown): { ok: true; text: string } | { ok: false; error: string } {
+  const j = json as {
+    error?: { message?: string };
+    output_text?: string;
+    steps?: { type?: string; content?: { type?: string; text?: string }[] }[];
+    outputs?: { type?: string; text?: string }[];
+  };
+  if (j?.error) return { ok: false, error: j.error.message || 'gemini_error' };
+  let text = typeof j?.output_text === 'string' ? j.output_text : '';
+  if (!text && Array.isArray(j?.steps)) {
+    const outs = j.steps.filter((s) => s.type === 'model_output');
+    const last = outs[outs.length - 1];
+    text = (last?.content ?? []).filter((c) => c.type === 'text').map((c) => c.text ?? '').join('');
+  }
+  if (!text && Array.isArray(j?.outputs)) text = j.outputs.filter((o) => o.type === 'text').map((o) => o.text ?? '').join('');
+  text = text.trim();
+  return text ? { ok: true, text } : { ok: false, error: 'empty' };
 }
 
 /** Esconde a chave para mostrar na tela: "AIza…k9Xw". */

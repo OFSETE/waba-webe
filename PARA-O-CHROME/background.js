@@ -2,7 +2,7 @@
 (() => {
   // src/shared/ai.ts
   var GEMINI_ORIGIN = "https://generativelanguage.googleapis.com";
-  var DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
+  var DEFAULT_GEMINI_MODEL = "gemini-3.8-flash";
   function defaultAiSettings() {
     return {
       apiKey: "",
@@ -24,6 +24,50 @@
     const text = parts.map((p) => p.text ?? "").join("").trim();
     if (!text) return { ok: false, error: j?.candidates?.[0]?.finishReason ? `empty: ${j.candidates[0].finishReason}` : "empty" };
     return { ok: true, text };
+  }
+  var INTERACTIONS_URL = `${GEMINI_ORIGIN}/v1beta/interactions`;
+  var INTERACTIONS_REVISION = "2026-05-20";
+  function shouldTryInteractions(error) {
+    return /API key not valid|ACCESS_TOKEN_TYPE_UNSUPPORTED|Interactions API|UNAUTHENTICATED/i.test(error);
+  }
+  function partToContent(p) {
+    if (p.text) return { type: "text", text: p.text };
+    if (p.inline_data) {
+      const mime = p.inline_data.mime_type;
+      const type = mime.startsWith("audio/") ? "audio" : mime.startsWith("image/") ? "image" : mime.startsWith("video/") ? "video" : "document";
+      return { type, data: p.inline_data.data, mime_type: mime };
+    }
+    return null;
+  }
+  function toInteractionsRequest(req, model) {
+    const system = (req.systemInstruction?.parts ?? []).map((p) => p.text ?? "").filter(Boolean).join("\n\n");
+    let input;
+    if (req.contents.length <= 1) {
+      input = (req.contents[0]?.parts ?? []).map(partToContent).filter((c) => !!c);
+    } else {
+      const lines = req.contents.map((c) => `${c.role === "model" ? "Você" : "Cliente"}: ${c.parts.map((p) => p.text ?? "").join("\n")}`);
+      input = `Histórico da conversa:
+${lines.join("\n")}
+
+Escreva só a próxima mensagem de "Você".`;
+    }
+    const out = { model: model.replace(/^models\//, ""), input };
+    if (system) out.system_instruction = system;
+    if (req.generationConfig?.maxOutputTokens) out.generation_config = { max_output_tokens: req.generationConfig.maxOutputTokens };
+    return out;
+  }
+  function parseInteractionsResponse(json) {
+    const j = json;
+    if (j?.error) return { ok: false, error: j.error.message || "gemini_error" };
+    let text = typeof j?.output_text === "string" ? j.output_text : "";
+    if (!text && Array.isArray(j?.steps)) {
+      const outs = j.steps.filter((s) => s.type === "model_output");
+      const last = outs[outs.length - 1];
+      text = (last?.content ?? []).filter((c) => c.type === "text").map((c) => c.text ?? "").join("");
+    }
+    if (!text && Array.isArray(j?.outputs)) text = j.outputs.filter((o) => o.type === "text").map((o) => o.text ?? "").join("");
+    text = text.trim();
+    return text ? { ok: true, text } : { ok: false, error: "empty" };
   }
 
   // src/shared/protocol.ts
@@ -140,13 +184,35 @@
       clearTimeout(timer);
     }
   }
-  async function aiGenerate(request) {
+  var preferInteractions = false;
+  async function viaInteractions(request, model, key) {
+    const r = await geminiFetch(INTERACTIONS_URL, { method: "POST", body: JSON.stringify(toInteractionsRequest(request, model)), headers: { "Api-Revision": INTERACTIONS_REVISION } }, key);
+    const parsed = parseInteractionsResponse(r.json);
+    return parsed.ok ? { ok: true, text: parsed.text } : { ok: false, error: parsed.error === "empty" && !r.ok ? `HTTP ${r.status}` : parsed.error };
+  }
+  async function aiGenerate(request, model) {
     try {
       const ai = await aiSettings();
-      if (!ai.apiKey.trim()) return { ok: false, error: "no_key" };
-      const r = await geminiFetch(modelPath(ai.model), { method: "POST", body: JSON.stringify(request) }, ai.apiKey.trim());
+      const key = ai.apiKey.trim();
+      if (!key) return { ok: false, error: "no_key" };
+      const m = model || ai.model;
+      if (preferInteractions) {
+        const viaNew = await viaInteractions(request, m, key);
+        if (viaNew.ok) return viaNew;
+      }
+      const r = await geminiFetch(modelPath(m), { method: "POST", body: JSON.stringify(request) }, key);
       const parsed = parseGeminiResponse(r.json);
-      return parsed.ok ? { ok: true, text: parsed.text } : { ok: false, error: parsed.error || `HTTP ${r.status}` };
+      if (parsed.ok) return { ok: true, text: parsed.text };
+      const error = parsed.error || `HTTP ${r.status}`;
+      if (shouldTryInteractions(error)) {
+        const viaNew = await viaInteractions(request, m, key);
+        if (viaNew.ok) {
+          preferInteractions = true;
+          return viaNew;
+        }
+        return { ok: false, error: viaNew.error && viaNew.error !== error ? `${error} | Interactions: ${viaNew.error}` : error };
+      }
+      return { ok: false, error };
     } catch (e) {
       return { ok: false, error: e instanceof Error ? e.message : String(e) };
     }
@@ -199,7 +265,8 @@
       return true;
     }
     if (msg?.type === MSG_AI_GENERATE) {
-      aiGenerate(msg.request).then(sendResponse);
+      const m = msg;
+      aiGenerate(m.request, typeof m.model === "string" ? m.model : void 0).then(sendResponse);
       return true;
     }
     if (msg?.type === MSG_AI_MODELS) {

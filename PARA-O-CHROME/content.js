@@ -368,6 +368,9 @@
     aiTitle: "Inteligencia artificial (Google Gemini)",
     aiHint: "Opcional. Usa TU clave de API de Gemini para: responder automáticamente con IA (en automatizaciones), sugerir respuestas, traducir mensajes y transcribir notas de voz.",
     aiKey: "Clave de API de Gemini",
+    aiModelBusyUsed: "{model} está sobrecargado en Google ahora; esta respuesta usó {alt}.",
+    aiBusy: "Los servidores de Google están sobrecargados ahora (no es tu clave). Inténtalo de nuevo en unos minutos.",
+    aiModelSwitched: "El modelo {old} ya no está disponible. Lo cambié por {next}.",
     aiKeyHelp: "Crea una clave gratis en aistudio.google.com/apikey (Google AI Studio). Se guarda solo en este navegador y no se incluye en las copias de seguridad.",
     aiShowKey: "Mostrar",
     aiHideKey: "Ocultar",
@@ -426,6 +429,7 @@
     hb_restoreDeleted: "Restaurar mensajes eliminados en el chat",
     hbRestoreDeleted: "Restaurar mensajes eliminados en este chat",
     restoredInChat: "{n} mensaje(s) eliminado(s) restaurado(s) en este chat.",
+    restoredNoneVisible: "Ninguno de los mensajes guardados está visible ahora. Desplázate hasta ellos o haz clic en uno de la lista.",
     noDeletedInChat: "No hay mensajes eliminados guardados en este chat.",
     restoredLabel: "Eliminado por el remitente · restaurado",
     restoredOffScreen: "Fuera de la pantalla: haz clic para ver",
@@ -909,6 +913,9 @@
     aiTitle: "الذكاء الاصطناعي (Google Gemini)",
     aiHint: "اختياري. يستخدم مفتاح Gemini API الخاص بك من أجل: الرد التلقائي بالذكاء الاصطناعي (في الأتمتة)، واقتراح الردود، وترجمة الرسائل، وتفريغ الرسائل الصوتية نصيًا.",
     aiKey: "مفتاح Gemini API",
+    aiModelBusyUsed: "النموذج {model} مزدحم لدى Google الآن؛ استُخدم {alt} لهذا الرد.",
+    aiBusy: "خوادم Google مزدحمة الآن (المشكلة ليست في مفتاحك). حاول مرة أخرى بعد بضع دقائق.",
+    aiModelSwitched: "النموذج {old} لم يعد متاحًا. تم التبديل إلى {next}.",
     aiKeyHelp: "أنشئ مفتاحًا مجانيًا على aistudio.google.com/apikey (Google AI Studio). يُحفظ في هذا المتصفح فقط ولا يُضمَّن في النسخ الاحتياطية.",
     aiShowKey: "إظهار",
     aiHideKey: "إخفاء",
@@ -967,6 +974,7 @@
     hb_restoreDeleted: "استعادة الرسائل المحذوفة في المحادثة",
     hbRestoreDeleted: "استعادة الرسائل المحذوفة في هذه المحادثة",
     restoredInChat: "تمت استعادة {n} رسالة محذوفة في هذه المحادثة.",
+    restoredNoneVisible: "لا توجد أي رسالة محفوظة ظاهرة الآن. مرّر المحادثة إليها أو انقر على واحدة من القائمة.",
     noDeletedInChat: "لا توجد رسائل محذوفة محفوظة لهذه المحادثة.",
     restoredLabel: "حذفها المرسل · تمت استعادتها",
     restoredOffScreen: "خارج الشاشة: انقر للعرض",
@@ -1450,6 +1458,9 @@
     aiTitle: "Искусственный интеллект (Google Gemini)",
     aiHint: "Необязательно. Использует ВАШ API-ключ Gemini, чтобы: автоматически отвечать с помощью ИИ (в автоматизациях), предлагать ответы, переводить сообщения и расшифровывать голосовые.",
     aiKey: "API-ключ Gemini",
+    aiModelBusyUsed: "Модель {model} сейчас перегружена у Google; для этого ответа использована {alt}.",
+    aiBusy: "Серверы Google сейчас перегружены (дело не в вашем ключе). Повторите через несколько минут.",
+    aiModelSwitched: "Модель {old} больше недоступна. Переключено на {next}.",
     aiKeyHelp: "Создайте бесплатный ключ на aistudio.google.com/apikey (Google AI Studio). Он хранится только в этом браузере и не попадает в резервные копии.",
     aiShowKey: "Показать",
     aiHideKey: "Скрыть",
@@ -1508,6 +1519,7 @@
     hb_restoreDeleted: "Восстанавливать удалённые сообщения в чате",
     hbRestoreDeleted: "Восстановить удалённые сообщения в этом чате",
     restoredInChat: "Восстановлено удалённых сообщений в этом чате: {n}.",
+    restoredNoneVisible: "Сейчас ни одно из сохранённых сообщений не видно. Прокрутите чат до них или нажмите на сообщение в списке.",
     noDeletedInChat: "Для этого чата нет сохранённых удалённых сообщений.",
     restoredLabel: "Удалено отправителем · восстановлено",
     restoredOffScreen: "Вне экрана: нажмите, чтобы открыть",
@@ -1991,6 +2003,9 @@
     aiTitle: "Yapay zekâ (Google Gemini)",
     aiHint: "İsteğe bağlı. SİZİN Gemini API anahtarınızı şunlar için kullanır: YZ ile otomatik yanıt (otomasyonlarda), yanıt önerme, mesaj çevirme ve sesli mesajları yazıya dökme.",
     aiKey: "Gemini API anahtarı",
+    aiModelBusyUsed: "{model} şu anda Google tarafında yoğun; bu yanıt için {alt} kullanıldı.",
+    aiBusy: "Google sunucuları şu anda yoğun (sorun anahtarınızda değil). Birkaç dakika sonra tekrar deneyin.",
+    aiModelSwitched: "{old} modeli artık kullanılamıyor. {next} modeline geçildi.",
     aiKeyHelp: "aistudio.google.com/apikey adresinde (Google AI Studio) ücretsiz bir anahtar oluşturun. Yalnızca bu tarayıcıda saklanır ve yedeklere dahil edilmez.",
     aiShowKey: "Göster",
     aiHideKey: "Gizle",
@@ -2049,6 +2064,7 @@
     hb_restoreDeleted: "Sohbette silinen mesajları geri yükle",
     hbRestoreDeleted: "Bu sohbette silinen mesajları geri yükle",
     restoredInChat: "Bu sohbette {n} silinen mesaj geri yüklendi.",
+    restoredNoneVisible: "Kaydedilen mesajların hiçbiri şu anda görünmüyor. Sohbeti onlara kaydırın veya listeden birine tıklayın.",
     noDeletedInChat: "Bu sohbet için saklanan silinmiş mesaj yok.",
     restoredLabel: "Gönderen sildi · geri yüklendi",
     restoredOffScreen: "Ekran dışında: görmek için tıklayın",
@@ -2540,6 +2556,9 @@
     aiTitle: "Inteligência artificial (Google Gemini)",
     aiHint: "Opcional. Usa a SUA chave de API do Gemini para: responder automaticamente com IA (nas automações), sugerir respostas, traduzir mensagens e transcrever áudios.",
     aiKey: "Chave de API do Gemini",
+    aiModelBusyUsed: "O {model} está sobrecarregado no Google agora; esta resposta usou o {alt}.",
+    aiBusy: "Os servidores do Google estão sobrecarregados agora (não é a sua chave). Tente de novo em alguns minutos.",
+    aiModelSwitched: "O modelo {old} não está mais disponível. Troquei para {next}.",
     aiKeyHelp: "Crie uma chave grátis em aistudio.google.com/apikey (Google AI Studio). Ela fica guardada só neste navegador e não entra no backup.",
     aiShowKey: "Mostrar",
     aiHideKey: "Esconder",
@@ -2602,6 +2621,7 @@
     noDeletedInChat: "Nenhuma mensagem apagada guardada nesta conversa.",
     restoredLabel: "Apagada pelo remetente · restaurada",
     restoredOffScreen: "Fora da tela: clique para ver",
+    restoredNoneVisible: "Nenhuma das mensagens guardadas está visível agora. Role a conversa até elas ou clique numa da lista.",
     restoreNeedsAntiDelete: 'Ligue "Guardar mensagens recebidas" aqui em Removidas. A partir daí, o que for apagado poderá ser restaurado (mensagens apagadas antes disso não têm como voltar).',
     kind_call: "Chamada agendada",
     kind_list: "Lista de opções",
@@ -3086,6 +3106,9 @@
     aiTitle: "Artificial intelligence (Google Gemini)",
     aiHint: "Optional. Uses YOUR Gemini API key to: reply automatically with AI (in automations), suggest replies, translate messages and transcribe voice notes.",
     aiKey: "Gemini API key",
+    aiModelBusyUsed: "{model} is overloaded at Google right now; this reply used {alt}.",
+    aiBusy: "Google servers are overloaded right now (not your key). Try again in a few minutes.",
+    aiModelSwitched: "The model {old} is no longer available. Switched to {next}.",
     aiKeyHelp: "Create a free key at aistudio.google.com/apikey (Google AI Studio). It is kept only in this browser and is left out of backups.",
     aiShowKey: "Show",
     aiHideKey: "Hide",
@@ -3147,6 +3170,7 @@
     noDeletedInChat: "No deleted messages kept for this chat.",
     restoredLabel: "Deleted by the sender · restored",
     restoredOffScreen: "Off screen: click to view",
+    restoredNoneVisible: "None of the saved messages is visible right now. Scroll to them or click one in the list.",
     restoreNeedsAntiDelete: 'Turn on "Keep received messages" here under Deleted. From then on, deleted messages can be restored (ones deleted before that cannot be recovered).',
     kind_call: "Scheduled call",
     kind_list: "Options list",
@@ -4304,8 +4328,22 @@ a { color: var(--accent2); }
   function check(label, checked, onChange) {
     return h("label", { class: "check" }, h("input", { type: "checkbox", checked, onchange: (e) => onChange(e.target.checked) }), h("span", null, label));
   }
+  var URL_IN_TEXT = /\b(?:https?:\/\/)?(?:[a-z0-9-]+\.)+(?:com|br|org|net|io|dev|app|ai)(?:\/[^\s)]*)?/gi;
+  function linkify(text) {
+    const out = [];
+    let last = 0;
+    for (const m of text.matchAll(URL_IN_TEXT)) {
+      const url = m[0].replace(/[.,;:!?]+$/, "");
+      const start = m.index ?? 0;
+      if (start > last) out.push(text.slice(last, start));
+      out.push(h("a", { href: /^https?:/i.test(url) ? url : `https://${url}`, target: "_blank", rel: "noopener noreferrer" }, url));
+      last = start + url.length;
+    }
+    if (last < text.length) out.push(text.slice(last));
+    return out;
+  }
   function field(label, control, hint) {
-    return h("label", { class: "field" }, label, control, hint ? h("span", { class: "hint" }, hint) : null);
+    return h("label", { class: "field" }, label, control, hint ? h("span", { class: "hint" }, ...linkify(hint)) : null);
   }
   function textInput(value, onInput, attrs = {}) {
     return h("input", { type: "text", value: value ?? "", oninput: (e) => onInput(e.target.value), ...attrs });
@@ -5156,7 +5194,7 @@ a { color: var(--accent2); }
 
   // src/shared/ai.ts
   var GEMINI_ORIGIN = "https://generativelanguage.googleapis.com";
-  var DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
+  var DEFAULT_GEMINI_MODEL = "gemini-3.8-flash";
   var AI_HISTORY_MESSAGES = 20;
   function defaultAiSettings() {
     return {
@@ -5166,6 +5204,29 @@ a { color: var(--accent2); }
       translateTo: "português do Brasil",
       temperature: 0.7
     };
+  }
+  function isModelUnavailable(error) {
+    return /no longer available|not found for API version|is not found|is not supported for generateContent|has been deprecated|was deprecated|HTTP 404/i.test(error);
+  }
+  function isModelBusy(error) {
+    return /high demand|overloaded|currently unavailable|UNAVAILABLE|try again later|HTTP 503|HTTP 500|RESOURCE_EXHAUSTED/i.test(error);
+  }
+  function versionOf(name) {
+    return (/gemini-([\d.]+)/.exec(name)?.[1] ?? "0").split(".").map(Number);
+  }
+  function newerFirst(a, b) {
+    const va = versionOf(a);
+    const vb = versionOf(b);
+    for (let i = 0; i < Math.max(va.length, vb.length); i++) if ((vb[i] ?? 0) !== (va[i] ?? 0)) return (vb[i] ?? 0) - (va[i] ?? 0);
+    return 0;
+  }
+  function pickFallbackModel(models, current2 = "") {
+    const list = models.map((m) => m.replace(/^models\//, "")).filter((m) => m && m !== current2.replace(/^models\//, ""));
+    const stable = list.filter((m) => /^gemini-[\d.]+-flash$/.test(m)).sort(newerFirst);
+    if (stable.length) return stable[0];
+    const flash = list.filter((m) => /flash/.test(m) && !/lite|image|tts|audio|live|embedding/.test(m)).sort(newerFirst);
+    if (flash.length) return flash[0];
+    return [...list].sort(newerFirst)[0] ?? null;
   }
   function buildReplyRequest(history, ai, extraPrompt = "") {
     const turns = [];
@@ -5208,6 +5269,7 @@ ${text}`;
     const n = Number(t2);
     return Number.isFinite(n) ? Math.max(0, Math.min(2, n)) : 0.7;
   }
+  var INTERACTIONS_URL = `${GEMINI_ORIGIN}/v1beta/interactions`;
   function maskKey(key) {
     const k = (key ?? "").trim();
     if (k.length <= 8) return k ? "••••" : "";
@@ -6225,10 +6287,42 @@ ${text}`;
     requestPermission() {
       return this.app.runtime.send({ type: MSG_REQUEST_PERMISSION, origin: GEMINI_ORIGIN });
     }
+    send(request, model) {
+      return this.app.runtime.send({ type: MSG_AI_GENERATE, request, model });
+    }
     async generate(request) {
       if (!this.configured) throw new Error(t("aiNoKey"));
-      const r = await this.app.runtime.send({ type: MSG_AI_GENERATE, request });
+      let r = await this.send(request);
+      if (!r?.ok && r?.error && isModelUnavailable(r.error)) {
+        const old = this.app.store.settings.ai.model;
+        const next = pickFallbackModel(await this.models().catch(() => []), old);
+        if (next) {
+          this.app.store.update("settings", (s) => void (s.ai.model = next));
+          this.app.ui.toast(t("aiModelSwitched", { old, next }), "info");
+          r = await this.send(request, next);
+        }
+      }
+      if (!r?.ok && r?.error && isModelBusy(r.error)) {
+        await new Promise((res) => setTimeout(res, 2e3));
+        r = await this.send(request);
+        if (!r?.ok && r?.error && isModelBusy(r.error)) {
+          const current2 = this.app.store.settings.ai.model;
+          const others = (await this.models().catch(() => [])).filter((m) => m.replace(/^models\//, "") !== current2);
+          for (let i = 0; i < 2; i++) {
+            const alt = pickFallbackModel(others, current2);
+            if (!alt) break;
+            others.splice(others.indexOf(alt), 1);
+            const tryAlt = await this.send(request, alt);
+            if (tryAlt?.ok && tryAlt.text) {
+              this.app.ui.toast(t("aiModelBusyUsed", { model: current2, alt }), "info");
+              return tryAlt.text;
+            }
+            if (!(tryAlt?.error && isModelBusy(tryAlt.error))) break;
+          }
+        }
+      }
       if (!r?.ok || !r.text) {
+        if (r?.error && isModelBusy(r.error)) throw new Error(t("aiBusy"));
         if (r?.error === "no_permission") throw new Error(t("aiNoPermission"));
         throw new Error(r?.error || "IA");
       }
@@ -6252,7 +6346,7 @@ ${text}`;
       return this.generate(buildTranscribeRequest(dataUrl));
     }
     async test() {
-      return this.generate({ contents: [{ role: "user", parts: [{ text: "Responda apenas: OK" }] }], generationConfig: { temperature: 0, maxOutputTokens: 16 } });
+      return this.generate({ contents: [{ role: "user", parts: [{ text: "Responda apenas: OK" }] }], generationConfig: { temperature: 0, maxOutputTokens: 256 } });
     }
   };
 
@@ -41734,21 +41828,22 @@ ${text}`;
   // src/content/dom/page-style.ts
   var BLUR2 = "filter: blur(6px) !important; transition: filter .15s ease !important;";
   var REVEAL = "filter: none !important;";
+  var LIST = ":is(#pane-side, [data-ww-chatlist])";
   var BLUR_RULES = {
     blurNames: `
-    html.ww-blur-names #pane-side span[title], html.ww-blur-names #main header span[dir="auto"], html.ww-blur-names #main header span[title],
+    html.ww-blur-names ${LIST} span[title], html.ww-blur-names #main header span[dir="auto"], html.ww-blur-names #main header span[title],
     html.ww-blur-names #main [data-pre-plain-text] ~ div span[dir="auto"][aria-label] { ${BLUR2} }
-    html.ww-blur-names #pane-side span[title]:hover, html.ww-blur-names #main header span:hover { ${REVEAL} }`,
+    html.ww-blur-names ${LIST} span[title]:hover, html.ww-blur-names #main header span:hover { ${REVEAL} }`,
     blurPhotos: `
-    html.ww-blur-photos #pane-side img, html.ww-blur-photos #main header img, html.ww-blur-photos #side header img { ${BLUR2} }
-    html.ww-blur-photos #pane-side img:hover, html.ww-blur-photos #main header img:hover, html.ww-blur-photos #side header img:hover { ${REVEAL} }`,
-    // [data-ww-preview] é marcado por PreviewMarker (a segunda linha inteira: ✓✓, ícones, "Você:", texto);
+    html.ww-blur-photos ${LIST} img, html.ww-blur-photos #main header img, html.ww-blur-photos #side header img { ${BLUR2} }
+    html.ww-blur-photos ${LIST} img:hover, html.ww-blur-photos #main header img:hover, html.ww-blur-photos #side header img:hover { ${REVEAL} }`,
+    // [data-ww-preview] é marcado por ListMarker (a segunda linha inteira: ✓✓, ícones, "Você:", texto);
     // as regras com span[dir="ltr"] ficam de reserva para a linha que ainda não foi marcada.
     blurRecent: `
-    html.ww-blur-recent #pane-side [data-ww-preview],
-    html.ww-blur-recent #pane-side [role="gridcell"] span[dir="ltr"], html.ww-blur-recent #pane-side [role="row"] div + div span[dir="ltr"] { ${BLUR2} }
-    html.ww-blur-recent #pane-side [role="row"]:hover [data-ww-preview], html.ww-blur-recent #pane-side [role="listitem"]:hover [data-ww-preview],
-    html.ww-blur-recent #pane-side [role="row"]:hover span[dir="ltr"] { ${REVEAL} }`,
+    html.ww-blur-recent ${LIST} [data-ww-preview],
+    html.ww-blur-recent ${LIST} [role="gridcell"] span[dir="ltr"], html.ww-blur-recent ${LIST} [role="row"] div + div span[dir="ltr"] { ${BLUR2} }
+    html.ww-blur-recent ${LIST} [role="row"]:hover [data-ww-preview], html.ww-blur-recent ${LIST} [role="listitem"]:hover [data-ww-preview],
+    html.ww-blur-recent ${LIST} [role="row"]:hover span[dir="ltr"] { ${REVEAL} }`,
     blurConversation: `
     html.ww-blur-conv #main .message-in, html.ww-blur-conv #main .message-out { ${BLUR2} }
     html.ww-blur-conv #main .message-in:hover, html.ww-blur-conv #main .message-out:hover { ${REVEAL} }`,
@@ -41764,21 +41859,26 @@ ${text}`;
     blurComposer: "ww-blur-composer"
   };
   var PREVIEW_ATTR = "data-ww-preview";
-  var PreviewMarker = class {
+  var LIST_ATTR = "data-ww-chatlist";
+  var ListMarker = class {
     observer = null;
     timer = null;
-    toggle(on) {
-      if (on && !this.observer) {
+    previews = false;
+    /** lists: algum desfoque da lista ligado; previews: "Prévia das mensagens na lista" ligado. */
+    toggle(lists, previews) {
+      this.previews = lists && previews;
+      if (!this.previews) document.querySelectorAll(`[${PREVIEW_ATTR}]`).forEach((el) => el.removeAttribute(PREVIEW_ATTR));
+      if (lists && !this.observer) {
         this.observer = new MutationObserver(() => this.schedule());
         this.observer.observe(document.getElementById("app") ?? document.body, { childList: true, subtree: true, characterData: true });
-        this.schedule();
-      } else if (!on && this.observer) {
+      } else if (!lists && this.observer) {
         this.observer.disconnect();
         this.observer = null;
         if (this.timer) clearTimeout(this.timer);
         this.timer = null;
-        document.querySelectorAll(`[${PREVIEW_ATTR}]`).forEach((el) => el.removeAttribute(PREVIEW_ATTR));
+        document.querySelectorAll(`[${LIST_ATTR}]`).forEach((el) => el.removeAttribute(LIST_ATTR));
       }
+      if (lists) this.schedule();
     }
     schedule() {
       if (this.timer) return;
@@ -41788,11 +41888,12 @@ ${text}`;
       }, 120);
     }
     markAll() {
-      const pane = document.getElementById("pane-side");
-      if (!pane) return;
-      let rows = pane.querySelectorAll('[role="row"]');
-      if (!rows.length) rows = pane.querySelectorAll('[role="listitem"]');
-      rows.forEach((row) => this.markRow(row));
+      const lists = chatLists();
+      for (const el of document.querySelectorAll(`[${LIST_ATTR}]`)) if (!lists.includes(el)) el.removeAttribute(LIST_ATTR);
+      for (const list of lists) {
+        if (list.id !== "pane-side" && !list.hasAttribute(LIST_ATTR)) list.setAttribute(LIST_ATTR, "");
+        if (this.previews) rowsOf(list).forEach((row) => this.markRow(row));
+      }
     }
     markRow(row) {
       const line2 = secondLine(row);
@@ -41803,6 +41904,27 @@ ${text}`;
       if (target && !target.hasAttribute(PREVIEW_ATTR)) target.setAttribute(PREVIEW_ATTR, "");
     }
   };
+  function rowsOf(list) {
+    const rows = list.querySelectorAll('[role="row"]');
+    return [...rows.length ? rows : list.querySelectorAll('[role="listitem"]')];
+  }
+  var ROW_SEL = '[role="row"], [role="listitem"]';
+  function chatLists() {
+    const out = [...document.querySelectorAll("#pane-side")];
+    document.querySelectorAll('#app [role="listitem"], #app [role="row"]').forEach((row) => {
+      if (row.closest("#main, #pane-side") || out.some((o) => o.contains(row))) return;
+      if (!row.querySelector("span[title]")) return;
+      out.push(listOf(row));
+    });
+    return out;
+  }
+  function listOf(row) {
+    let a = row.parentElement;
+    for (let i = 0; a && a.id !== "app" && i < 8; i++, a = a.parentElement) {
+      if (a.querySelectorAll(ROW_SEL).length >= 2) return a;
+    }
+    return row.parentElement ?? row;
+  }
   function secondLine(row) {
     const name = row.querySelector("span[title]") ?? row.querySelector('span[dir="auto"]');
     if (!name) return null;
@@ -41815,7 +41937,7 @@ ${text}`;
     }
     return null;
   }
-  var previewMarker = new PreviewMarker();
+  var listMarker = new ListMarker();
   var styleEl = null;
   var bgEl = null;
   function applyPageStyle(s) {
@@ -41827,7 +41949,8 @@ ${text}`;
     }
     const html = document.documentElement;
     for (const [key, cls] of Object.entries(CLASS_OF)) html.classList.toggle(cls, !!s.privacy[key]);
-    previewMarker.toggle(!!s.privacy.blurRecent);
+    const p = s.privacy;
+    listMarker.toggle(!!(p.blurNames || p.blurPhotos || p.blurRecent), !!p.blurRecent);
     if (!bgEl) {
       bgEl = document.createElement("style");
       bgEl.id = "wabawebe-background";
@@ -41849,14 +41972,54 @@ ${text}`;
   function fmtTime(sec) {
     return new Date(sec * 1e3).toLocaleString(void 0, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
   }
-  function rowOf(id) {
-    return document.querySelector(`#main [data-id="${CSS.escape(id)}"]`);
+  var RESTORED_ATTR = "data-ww-restored";
+  function msgKey(id) {
+    const parts = id.split("_");
+    return parts.length >= 3 ? parts[2] : "";
+  }
+  function clockForms(sec) {
+    const d = new Date(sec * 1e3);
+    const hh = d.getHours();
+    const mm = String(d.getMinutes()).padStart(2, "0");
+    const h12 = hh % 12 || 12;
+    return [`${String(hh).padStart(2, "0")}:${mm}`, `${hh}:${mm}`, `${h12}:${mm}`];
+  }
+  function revokedRows() {
+    const out = [];
+    document.querySelectorAll('#main [data-icon="recalled"], #main [data-icon*="recalled"]').forEach((icon2) => {
+      const row = icon2.closest("[data-id]") ?? icon2.closest('[role="row"]') ?? icon2.closest(".message-in, .message-out") ?? icon2.parentElement?.parentElement?.parentElement ?? null;
+      if (row && !out.includes(row)) out.push(row);
+    });
+    return out;
+  }
+  function rowTime(row) {
+    for (const el of row.querySelectorAll("span, div")) {
+      if (el.children.length) continue;
+      const txt = (el.textContent ?? "").trim();
+      const m = /^(\d{1,2}:\d{2})(\s?[AaPp]\.?\s?[Mm]\.?)?$/.exec(txt);
+      if (m) return m[1];
+    }
+    return "";
+  }
+  function rowOf(m) {
+    const tagged = document.querySelector(`#main [${RESTORED_ATTR}="${CSS.escape(m.id)}"]`);
+    if (tagged) return tagged;
+    const exact = document.querySelector(`#main [data-id="${CSS.escape(m.id)}"]`);
+    if (exact) return exact;
+    const key = msgKey(m.id);
+    if (key) {
+      const byKey = document.querySelector(`#main [data-id*="${CSS.escape(`_${key}`)}"]`);
+      if (byKey) return byKey;
+    }
+    const times = clockForms(m.t);
+    return revokedRows().find((r) => !r.hasAttribute(RESTORED_ATTR) && times.includes(rowTime(r))) ?? null;
   }
   function injectRestored(m) {
-    const row = rowOf(m.id);
+    const row = rowOf(m);
     if (!row) return false;
+    row.setAttribute(RESTORED_ATTR, m.id);
     if (row.querySelector(`.${RESTORED_CLASS}`)) return true;
-    const bubble = row.querySelector('.message-in, .message-out, [class*="message-"]') ?? row;
+    const bubble = row.querySelector(".message-in, .message-out") ?? row.querySelector('[class*="message-"]') ?? row;
     const box = document.createElement("div");
     box.className = RESTORED_CLASS;
     box.style.cssText = "margin:6px 8px 8px;padding:6px 10px;border-left:3px solid #00a884;border-radius:6px;background:rgba(0,168,132,.08);font-size:13.5px;line-height:1.4;white-space:pre-wrap;word-break:break-word;max-width:320px";
@@ -41959,7 +42122,7 @@ ${text}`;
     reapply() {
       const id = this.chatId();
       if (!id || !this.restoredChats.has(id) || !this.restoreOn()) return;
-      for (const m of this.deletedHere()) injectRestored(m);
+      for (const m of [...this.deletedHere()].sort((a, b) => a.t - b.t)) injectRestored(m);
     }
     restoreHere(e) {
       const id = this.chatId();
@@ -41975,8 +42138,10 @@ ${text}`;
         return;
       }
       this.restoredChats.add(id);
-      const offScreen = list.filter((m) => !injectRestored(m));
-      toast(t("restoredInChat", { n: list.length }), "ok");
+      const offScreen = [...list].sort((a, b) => a.t - b.t).filter((m) => !injectRestored(m));
+      const shown = list.length - offScreen.length;
+      if (shown) toast(t("restoredInChat", { n: shown }), "ok");
+      else toast(t("restoredNoneVisible"));
       if (offScreen.length)
         popupMenu(e.clientX - 200, e.clientY + 12, offScreen.map((m) => ({
           label: `${m.senderName || m.chatName} · ${fmtTime(m.t)}`,

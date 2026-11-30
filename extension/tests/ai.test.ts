@@ -41,3 +41,50 @@ describe('IA (Gemini)', () => {
     expect(maskKey('')).toBe('');
   });
 });
+
+describe('modelo fora do ar', () => {
+  it('reconhece o erro do Gemini', async () => {
+    const { isModelUnavailable } = await import('../src/shared/ai');
+    expect(isModelUnavailable('This model models/gemini-2.5-flash is no longer available to new users.')).toBe(true);
+    expect(isModelUnavailable('models/foo is not found for API version v1beta')).toBe(true);
+    expect(isModelUnavailable('API key not valid. Please pass a valid API key.')).toBe(false);
+  });
+
+  it('escolhe o flash estável mais novo e nunca o atual', async () => {
+    const { pickFallbackModel } = await import('../src/shared/ai');
+    const list = ['gemini-2.5-flash', 'gemini-3.8-flash', 'gemini-3.10-flash-preview', 'gemini-3.8-flash-lite', 'gemini-3.8-pro'];
+    expect(pickFallbackModel(list, 'gemini-2.5-flash')).toBe('gemini-3.8-flash');
+    expect(pickFallbackModel(['gemini-3.10-flash-preview', 'gemini-3.8-flash-lite'], 'x')).toBe('gemini-3.10-flash-preview');
+    expect(pickFallbackModel(['gemini-2.5-flash'], 'gemini-2.5-flash')).toBeNull();
+  });
+});
+
+describe('Interactions API', () => {
+  it('converte pedido simples, com áudio e com conversa', async () => {
+    const { toInteractionsRequest, buildTranscribeRequest, buildReplyRequest } = await import('../src/shared/ai');
+    const simple = toInteractionsRequest({ contents: [{ role: 'user', parts: [{ text: 'oi' }] }], generationConfig: { temperature: 0, maxOutputTokens: 256 } }, 'models/gemini-3.8-flash');
+    expect(simple).toEqual({ model: 'gemini-3.8-flash', input: [{ type: 'text', text: 'oi' }], generation_config: { max_output_tokens: 256 } });
+    const audio = toInteractionsRequest(buildTranscribeRequest('data:audio/ogg;base64,AAAA'), 'gemini-3.8-flash') as { input: { type: string; mime_type?: string }[]; system_instruction?: string };
+    expect(audio.input[0]).toEqual({ type: 'audio', data: 'AAAA', mime_type: 'audio/ogg' });
+    expect(audio.system_instruction).toMatch(/Transcreva/);
+    const chat = toInteractionsRequest(buildReplyRequest([{ role: 'user', text: 'Tem pronta entrega?' }, { role: 'model', text: 'Tenho sim' }, { role: 'user', text: 'Quanto custa?' }], { instructions: '', temperature: 0.7 }), 'gemini-3.8-flash') as { input: string };
+    expect(chat.input).toContain('Cliente: Tem pronta entrega?');
+    expect(chat.input).toContain('Você: Tenho sim');
+  });
+
+  it('lê o texto da resposta', async () => {
+    const { parseInteractionsResponse, shouldTryInteractions } = await import('../src/shared/ai');
+    expect(parseInteractionsResponse({ status: 'completed', steps: [{ type: 'thought' }, { type: 'model_output', content: [{ type: 'text', text: 'OK' }] }] })).toEqual({ ok: true, text: 'OK' });
+    expect(parseInteractionsResponse({ error: { message: 'bad' } })).toEqual({ ok: false, error: 'bad' });
+    expect(shouldTryInteractions('API key not valid. Please pass a valid API key.')).toBe(true);
+    expect(shouldTryInteractions('Quota exceeded')).toBe(false);
+  });
+});
+
+describe('sobrecarga do Google', () => {
+  it('reconhece "high demand" e não confunde com chave inválida', async () => {
+    const { isModelBusy } = await import('../src/shared/ai');
+    expect(isModelBusy('This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.')).toBe(true);
+    expect(isModelBusy('API key not valid. Please pass a valid API key.')).toBe(false);
+  });
+});

@@ -22,17 +22,74 @@ function fmtTime(sec: number): string {
   return new Date(sec * 1000).toLocaleString(undefined, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 }
 
-/** Linha da mensagem na conversa aberta (a mensagem apagada continua com o mesmo data-id). */
-function rowOf(id: string): HTMLElement | null {
-  return document.querySelector<HTMLElement>(`#main [data-id="${CSS.escape(id)}"]`);
+const RESTORED_ATTR = 'data-ww-restored';
+
+/** Código único da mensagem: "false_5588...@c.us_3EB0ABC" → "3EB0ABC" (em grupo vem o autor depois). */
+function msgKey(id: string): string {
+  const parts = id.split('_');
+  return parts.length >= 3 ? parts[2] : '';
+}
+
+/** Horário como o WhatsApp mostra no balão, em 24h e 12h, para comparar com o texto da tela. */
+function clockForms(sec: number): string[] {
+  const d = new Date(sec * 1000);
+  const hh = d.getHours();
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  const h12 = hh % 12 || 12;
+  return [`${String(hh).padStart(2, '0')}:${mm}`, `${hh}:${mm}`, `${h12}:${mm}`];
+}
+
+/** Balões "Mensagem apagada" na conversa aberta que ainda não receberam conteúdo restaurado. */
+function revokedRows(): HTMLElement[] {
+  const out: HTMLElement[] = [];
+  document.querySelectorAll<HTMLElement>('#main [data-icon="recalled"], #main [data-icon*="recalled"]').forEach((icon) => {
+    const row =
+      icon.closest<HTMLElement>('[data-id]') ??
+      icon.closest<HTMLElement>('[role="row"]') ??
+      icon.closest<HTMLElement>('.message-in, .message-out') ??
+      icon.parentElement?.parentElement?.parentElement ??
+      null;
+    if (row && !out.includes(row)) out.push(row);
+  });
+  return out;
+}
+
+function rowTime(row: HTMLElement): string {
+  for (const el of row.querySelectorAll<HTMLElement>('span, div')) {
+    if (el.children.length) continue;
+    const txt = (el.textContent ?? '').trim();
+    const m = /^(\d{1,2}:\d{2})(\s?[AaPp]\.?\s?[Mm]\.?)?$/.exec(txt);
+    if (m) return m[1];
+  }
+  return '';
+}
+
+/**
+ * Linha da mensagem apagada na conversa aberta. Tenta, nesta ordem: o id completo; só o código da
+ * mensagem (o meio do id muda quando o WhatsApp troca o contato de @c.us para @lid); e, por último,
+ * um balão "Mensagem apagada" com o mesmo horário de envio.
+ */
+function rowOf(m: DeletedMsg): HTMLElement | null {
+  const tagged = document.querySelector<HTMLElement>(`#main [${RESTORED_ATTR}="${CSS.escape(m.id)}"]`);
+  if (tagged) return tagged;
+  const exact = document.querySelector<HTMLElement>(`#main [data-id="${CSS.escape(m.id)}"]`);
+  if (exact) return exact;
+  const key = msgKey(m.id);
+  if (key) {
+    const byKey = document.querySelector<HTMLElement>(`#main [data-id*="${CSS.escape(`_${key}`)}"]`);
+    if (byKey) return byKey;
+  }
+  const times = clockForms(m.t);
+  return revokedRows().find((r) => !r.hasAttribute(RESTORED_ATTR) && times.includes(rowTime(r))) ?? null;
 }
 
 /** Mostra o conteúdo guardado dentro do balão da mensagem apagada. Devolve false se ela não está na tela. */
 function injectRestored(m: DeletedMsg): boolean {
-  const row = rowOf(m.id);
+  const row = rowOf(m);
   if (!row) return false;
+  row.setAttribute(RESTORED_ATTR, m.id);
   if (row.querySelector(`.${RESTORED_CLASS}`)) return true;
-  const bubble = row.querySelector('.message-in, .message-out, [class*="message-"]') ?? row;
+  const bubble = row.querySelector('.message-in, .message-out') ?? row.querySelector('[class*="message-"]') ?? row;
   const box = document.createElement('div');
   box.className = RESTORED_CLASS;
   box.style.cssText = 'margin:6px 8px 8px;padding:6px 10px;border-left:3px solid #00a884;border-radius:6px;background:rgba(0,168,132,.08);font-size:13.5px;line-height:1.4;white-space:pre-wrap;word-break:break-word;max-width:320px';
@@ -139,7 +196,7 @@ export class HeaderButtons {
   private reapply(): void {
     const id = this.chatId();
     if (!id || !this.restoredChats.has(id) || !this.restoreOn()) return;
-    for (const m of this.deletedHere()) injectRestored(m);
+    for (const m of [...this.deletedHere()].sort((a, b) => a.t - b.t)) injectRestored(m);
   }
 
   private restoreHere(e: MouseEvent): void {
@@ -156,8 +213,11 @@ export class HeaderButtons {
       return;
     }
     this.restoredChats.add(id);
-    const offScreen = list.filter((m) => !injectRestored(m));
-    toast(t('restoredInChat', { n: list.length }), 'ok');
+    // as mais antigas primeiro, para que balões com o mesmo horário recebam a mensagem certa
+    const offScreen = [...list].sort((a, b) => a.t - b.t).filter((m) => !injectRestored(m));
+    const shown = list.length - offScreen.length;
+    if (shown) toast(t('restoredInChat', { n: shown }), 'ok');
+    else toast(t('restoredNoneVisible'));
     if (offScreen.length)
       popupMenu(e.clientX - 200, e.clientY + 12, offScreen.map((m) => ({
         label: `${m.senderName || m.chatName} · ${fmtTime(m.t)}`,
