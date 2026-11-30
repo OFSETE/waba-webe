@@ -36,6 +36,11 @@ async function sendOpenPanel(tabId: number, tries = 10): Promise<void> {
 }
 
 chrome.action.onClicked.addListener(async (current) => {
+  // No Firefox (MV3) o acesso ao web.whatsapp.com pode ser negado/revogado pelo usuário; sem ele o
+  // content script não roda. O clique no ícone vale como gesto do usuário para pedir de novo; o
+  // request tem de ser chamado antes de qualquer await (senão o Firefox perde o gesto). Se a
+  // permissão já existe, ele resolve true sem mostrar nada.
+  if (__FIREFOX__ && !(await chrome.permissions.request({ origins: [WA_MATCH] }))) return;
   let tabs = await chrome.tabs.query({ url: WA_MATCH, windowId: current.windowId });
   if (!tabs.length) tabs = await chrome.tabs.query({ url: WA_MATCH });
   const tab = tabs[0];

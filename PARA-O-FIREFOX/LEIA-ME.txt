@@ -1,0 +1,43 @@
+WABA WEBE — esta é a pasta que vai para o Firefox
+=================================================
+
+Requer Firefox 128 ou mais novo.
+
+JEITO RÁPIDO (para testar; some quando o Firefox fecha)
+
+1. Abra o Firefox e digite na barra de endereço:   about:debugging#/runtime/this-firefox
+2. Clique em "Carregar extensão temporária..." (Load Temporary Add-on).
+3. Escolha o arquivo manifest.json DESTA pasta (ou o .zip do Firefox).
+4. Abra https://web.whatsapp.com (ou recarregue a aba, se já estava aberta).
+5. Clique no ícone "WW" na barra de ferramentas do próprio WhatsApp (coluna de
+   ícones à esquerda), ou no ícone WW da barra do navegador (fixe-o pelo botão
+   de extensões, a peça de quebra-cabeça).
+
+Se o Firefox perguntar se a extensão pode acessar web.whatsapp.com, permita.
+Sem essa permissão ela não funciona. Para conferir: about:addons → WABA WEBE →
+aba "Permissões" → ligue "Acessar seus dados em web.whatsapp.com".
+
+INSTALAR DE VEZ (fica depois de reiniciar)
+
+O Firefox normal só instala de vez extensões assinadas pela Mozilla. Duas opções:
+- Assinar de graça: envie o arquivo waba-webe-firefox-<versão>.zip em
+  https://addons.mozilla.org/developers/ escolhendo "Por conta própria"
+  (não listada). A Mozilla devolve um .xpi assinado; arraste o .xpi para o
+  Firefox para instalar.
+- Firefox Developer Edition, Nightly ou ESR: em about:config mude
+  xpinstall.signatures.required para false e instale o .zip
+  (about:addons → engrenagem → "Instalar extensão de um arquivo...").
+
+IMPORTANTE
+- Na instalação temporária, não apague nem mova esta pasta enquanto usa.
+- Quando sair versão nova, substitua os arquivos e clique em "Recarregar" no
+  cartão da extensão em about:debugging. Depois recarregue o WhatsApp Web.
+
+PRIVACIDADE
+Tudo roda no seu navegador. A extensão não envia nada para servidores próprios;
+só fala com o WhatsApp Web e, se você configurar, com os seus webhooks e a IA.
+
+AVISO
+Usa recursos não oficiais do WhatsApp Web, que podem parar de funcionar após
+atualizações. Envio em massa para quem não pediu viola os Termos do WhatsApp e
+pode bloquear o seu número.

@@ -56,6 +56,7 @@
     }
   }
   chrome.action.onClicked.addListener(async (current) => {
+    if (false) return;
     let tabs = await chrome.tabs.query({ url: WA_MATCH, windowId: current.windowId });
     if (!tabs.length) tabs = await chrome.tabs.query({ url: WA_MATCH });
     const tab = tabs[0];

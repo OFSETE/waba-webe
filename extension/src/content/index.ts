@@ -25,7 +25,9 @@ async function main(): Promise<void> {
     return false;
   });
 
-  await injectPageScripts(['wa-config.js', 'vendor/wppconnect-wa.js', 'page.js']);
+  // No Firefox os scripts da página entram pelo manifesto (content_scripts com "world": "MAIN"),
+  // porque a CSP do WhatsApp pode barrar <script src="moz-extension://...">.
+  if (!__FIREFOX__) await injectPageScripts(['wa-config.js', 'vendor/wppconnect-wa.js', 'page.js']);
 }
 
 void main();

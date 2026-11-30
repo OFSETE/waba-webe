@@ -1,6 +1,6 @@
 # WABA WEBE
 
-Extensão de navegador **open source (MIT)** para o WhatsApp Web, para Chrome e Edge (Manifest V3).
+Extensão de navegador **open source (MIT)** para o WhatsApp Web, para Chrome, Edge e Firefox (Manifest V3).
 Privacidade, modelos de mensagem, transmissões, automações, webhooks e ferramentas —
 **tudo grátis e local**: sem telemetria, sem servidor próprio, sem conta, sem licença, sem paywall.
 
@@ -35,6 +35,24 @@ O WABA WEBE não é afiliado à WhatsApp LLC nem à Meta.
    (o Chrome não instala o .zip direto no modo do desenvolvedor).
 4. Abra (ou recarregue) <https://web.whatsapp.com>. Clique no ícone **WW** que aparece na barra de
    ferramentas do próprio WhatsApp (a coluna de ícones à esquerda) — ou no ícone WW da barra do navegador.
+
+### Firefox (128 ou mais novo)
+
+O mesmo `npm run build` gera a pasta **`dist-firefox/`** e `release/waba-webe-firefox-<versão>.zip`.
+
+- **Para testar:** abra `about:debugging#/runtime/this-firefox` → **Carregar extensão temporária...** →
+  escolha o `manifest.json` de `dist-firefox/`. Ela some quando o Firefox fecha.
+- **Para instalar de vez:** o Firefox normal só aceita extensões assinadas. Envie o .zip em
+  <https://addons.mozilla.org/developers/> como **não listada** (assinatura grátis) e instale o `.xpi`
+  devolvido. No Developer Edition/Nightly/ESR dá para desligar a exigência em `about:config`
+  (`xpinstall.signatures.required` = `false`).
+- Se o Firefox não tiver dado acesso a `web.whatsapp.com` (about:addons → WABA WEBE → Permissões),
+  a extensão não roda. Clicar no ícone WW pede a permissão de novo.
+
+Diferenças do build do Firefox (controladas pela constante `__FIREFOX__` no esbuild): o background é
+um script comum em vez de service worker, há `browser_specific_settings.gecko`, e os scripts da página
+(`wa-config.js`, wa-js e `page.js`) entram pelo manifesto com `"world": "MAIN"` em vez de
+`<script src>` injetado pelo content script.
 
 Para atualizar depois de mudar o código: `npm run build` e clique em "recarregar" na extensão.
 

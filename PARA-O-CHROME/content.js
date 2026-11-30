@@ -41742,8 +41742,12 @@ ${text}`;
     blurPhotos: `
     html.ww-blur-photos #pane-side img, html.ww-blur-photos #main header img, html.ww-blur-photos #side header img { ${BLUR2} }
     html.ww-blur-photos #pane-side img:hover, html.ww-blur-photos #main header img:hover, html.ww-blur-photos #side header img:hover { ${REVEAL} }`,
+    // [data-ww-preview] é marcado por PreviewMarker (a segunda linha inteira: ✓✓, ícones, "Você:", texto);
+    // as regras com span[dir="ltr"] ficam de reserva para a linha que ainda não foi marcada.
     blurRecent: `
+    html.ww-blur-recent #pane-side [data-ww-preview],
     html.ww-blur-recent #pane-side [role="gridcell"] span[dir="ltr"], html.ww-blur-recent #pane-side [role="row"] div + div span[dir="ltr"] { ${BLUR2} }
+    html.ww-blur-recent #pane-side [role="row"]:hover [data-ww-preview], html.ww-blur-recent #pane-side [role="listitem"]:hover [data-ww-preview],
     html.ww-blur-recent #pane-side [role="row"]:hover span[dir="ltr"] { ${REVEAL} }`,
     blurConversation: `
     html.ww-blur-conv #main .message-in, html.ww-blur-conv #main .message-out { ${BLUR2} }
@@ -41759,6 +41763,59 @@ ${text}`;
     blurConversation: "ww-blur-conv",
     blurComposer: "ww-blur-composer"
   };
+  var PREVIEW_ATTR = "data-ww-preview";
+  var PreviewMarker = class {
+    observer = null;
+    timer = null;
+    toggle(on) {
+      if (on && !this.observer) {
+        this.observer = new MutationObserver(() => this.schedule());
+        this.observer.observe(document.getElementById("app") ?? document.body, { childList: true, subtree: true, characterData: true });
+        this.schedule();
+      } else if (!on && this.observer) {
+        this.observer.disconnect();
+        this.observer = null;
+        if (this.timer) clearTimeout(this.timer);
+        this.timer = null;
+        document.querySelectorAll(`[${PREVIEW_ATTR}]`).forEach((el) => el.removeAttribute(PREVIEW_ATTR));
+      }
+    }
+    schedule() {
+      if (this.timer) return;
+      this.timer = setTimeout(() => {
+        this.timer = null;
+        this.markAll();
+      }, 120);
+    }
+    markAll() {
+      const pane = document.getElementById("pane-side");
+      if (!pane) return;
+      let rows = pane.querySelectorAll('[role="row"]');
+      if (!rows.length) rows = pane.querySelectorAll('[role="listitem"]');
+      rows.forEach((row) => this.markRow(row));
+    }
+    markRow(row) {
+      const line2 = secondLine(row);
+      const target = line2 ? line2.children.length > 1 ? line2.firstElementChild : line2 : null;
+      row.querySelectorAll(`[${PREVIEW_ATTR}]`).forEach((el) => {
+        if (el !== target) el.removeAttribute(PREVIEW_ATTR);
+      });
+      if (target && !target.hasAttribute(PREVIEW_ATTR)) target.setAttribute(PREVIEW_ATTR, "");
+    }
+  };
+  function secondLine(row) {
+    const name = row.querySelector("span[title]") ?? row.querySelector('span[dir="auto"]');
+    if (!name) return null;
+    for (let a = name; a && a !== row; a = a.parentElement) {
+      const sib = a.nextElementSibling;
+      if (!sib) continue;
+      const r1 = a.getBoundingClientRect();
+      const r2 = sib.getBoundingClientRect();
+      if (r2.height > 0 && r2.top >= r1.bottom - 1) return sib;
+    }
+    return null;
+  }
+  var previewMarker = new PreviewMarker();
   var styleEl = null;
   var bgEl = null;
   function applyPageStyle(s) {
@@ -41770,6 +41827,7 @@ ${text}`;
     }
     const html = document.documentElement;
     for (const [key, cls] of Object.entries(CLASS_OF)) html.classList.toggle(cls, !!s.privacy[key]);
+    previewMarker.toggle(!!s.privacy.blurRecent);
     if (!bgEl) {
       bgEl = document.createElement("style");
       bgEl.id = "wabawebe-background";
@@ -42450,7 +42508,7 @@ ${text}`;
       if (msg?.type === MSG_OPEN_PANEL) panel.open();
       return false;
     });
-    await injectPageScripts(["wa-config.js", "vendor/wppconnect-wa.js", "page.js"]);
+    if (true) await injectPageScripts(["wa-config.js", "vendor/wppconnect-wa.js", "page.js"]);
   }
   void main();
 })();
