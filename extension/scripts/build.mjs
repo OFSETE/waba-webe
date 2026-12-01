@@ -54,12 +54,30 @@ function firefoxManifest(m) {
       strict_min_version: '140.0',
       data_collection_permissions: { required: ['none'] },
     },
+    // no Android o data_collection_permissions só existe a partir da 142
+    gecko_android: { strict_min_version: '142.0' },
   };
   const { matches } = fx.content_scripts[0];
   fx.content_scripts.push({ matches, js: PAGE_SCRIPTS, run_at: 'document_end', world: 'MAIN' });
   // sem <script src> injetado pelo content, a página não precisa acessar arquivos da extensão
   delete fx.web_accessible_resources;
   return fx;
+}
+
+/**
+ * wa-js sem o único eval: `eval("require")("stream")` fica num trecho só para Node.js (leitura de
+ * stream do pacote file-type) que nunca roda no navegador — lá ele já daria erro. Troca por uma
+ * função que dá o mesmo erro, para o addons.mozilla.org não acusar "eval can be harmful".
+ * O resto do arquivo segue idêntico ao do pacote npm.
+ */
+function patchedWaJs() {
+  const src = readFileSync(join(root, 'node_modules', '@wppconnect', 'wa-js', 'dist', 'wppconnect-wa.js'), 'utf8');
+  const needle = 'eval("require")';
+  const count = src.split(needle).length - 1;
+  if (count !== 1) throw new Error(`wa-js: esperava 1 eval("require"), achei ${count} — confira o patch em scripts/build.mjs`);
+  const out = src.replace(needle, '(function(){throw new ReferenceError("require is not defined")})');
+  if (/\beval\s*\(|new Function\s*\(/.test(out)) throw new Error('wa-js: ainda há eval/new Function depois do patch');
+  return out;
 }
 
 /** Monta uma pasta de extensão completa e o .zip correspondente em release/. */
@@ -83,7 +101,7 @@ async function buildTarget({ out, firefox, zipName }) {
   cpSync(join(root, 'static', 'grant.html'), join(out, 'grant.html'));
   cpSync(join(root, '_locales'), join(out, '_locales'), { recursive: true });
   cpSync(join(root, 'icons'), join(out, 'icons'), { recursive: true });
-  cpSync(join(root, 'node_modules', '@wppconnect', 'wa-js', 'dist', 'wppconnect-wa.js'), join(out, 'vendor', 'wppconnect-wa.js'));
+  writeFileSync(join(out, 'vendor', 'wppconnect-wa.js'), patchedWaJs());
   cpSync(join(root, 'node_modules', '@wppconnect', 'wa-js', 'dist', 'wppconnect-wa.js.LICENSE.txt'), join(out, 'vendor', 'wppconnect-wa.js.LICENSE.txt'));
   mkdirSync(join(out, 'licenses'), { recursive: true });
   cpSync(join(root, 'node_modules', '@wppconnect', 'wa-js', 'LICENSE'), join(out, 'licenses', 'wa-js-LICENSE.txt'));
