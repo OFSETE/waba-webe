@@ -166,6 +166,18 @@
     if (typeof w === "string") return w;
     return w._serialized ?? (w.user && w.server ? `${w.user}@${w.server}` : String(w));
   }
+  async function findMessage(id) {
+    if (!id) return null;
+    if (id.includes("@")) return WPP.chat.getMessageById(id).catch(() => null);
+    const store = WPP.whatsapp?.MsgStore;
+    const all = store?.getModelsArray?.() ?? store?.models ?? [];
+    const hit = all.find((m) => m?.id?.id === id);
+    if (hit) return hit;
+    const chat = WPP.chat.getActiveChat?.();
+    if (!chat) return null;
+    const msgs = await WPP.chat.getMessages(chat.id, { count: 300 }).catch(() => []);
+    return msgs.find((m) => m?.id?.id === id) ?? null;
+  }
   function sleep(ms) {
     return new Promise((r) => setTimeout(r, ms));
   }
@@ -625,7 +637,7 @@
     },
     /** Tipo e texto de uma mensagem pelo id (botões Traduzir/Transcrever). */
     messageInfo: async (p) => {
-      const m = await WPP.chat.getMessageById(p.id).catch(() => null);
+      const m = await findMessage(p.id);
       if (!m) return null;
       return { id: wid(m.id), type: m.type, text: m.type === "chat" ? m.body || "" : m.caption || "", chatId: wid(m.id?.remote), fromMe: !!m.id?.fromMe };
     },
@@ -699,6 +711,11 @@
       emit("activeChat", { id: c ? wid(c.id) : null });
     });
   }
+  handlers.downloadMediaByKey = async (p) => {
+    const m = await findMessage(p.id);
+    if (!m) throw new Error("not_found");
+    return blobToDataUrl(await WPP.chat.downloadMedia(wid(m.id)));
+  };
   handlers.cacheMedia = async (p) => {
     const m = WPP.chat.getMessageById ? await WPP.chat.getMessageById(p.id).catch(() => null) : null;
     if (!m || !ATTACH_TYPES.includes(m.type)) return null;

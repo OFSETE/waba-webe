@@ -76,7 +76,10 @@ function rowOf(m: DeletedMsg): HTMLElement | null {
   if (exact) return exact;
   const key = msgKey(m.id);
   if (key) {
-    const byKey = document.querySelector<HTMLElement>(`#main [data-id*="${CSS.escape(`_${key}`)}"]`);
+    // o WhatsApp Web passou a pôr só o código da mensagem no data-id
+    const byKey =
+      document.querySelector<HTMLElement>(`#main [data-id="${CSS.escape(key)}"]`) ??
+      document.querySelector<HTMLElement>(`#main [data-id*="${CSS.escape(`_${key}`)}"]`);
     if (byKey) return byKey;
   }
   const times = clockForms(m.t);
@@ -370,6 +373,9 @@ export class MessageAiButtons {
   private bar: HTMLElement;
   private current: HTMLElement | null = null;
   private hideTimer: ReturnType<typeof setTimeout> | null = null;
+  private overHost = false;
+  private frame = 0;
+  private lastMove: MouseEvent | null = null;
 
   constructor(private app: App) {
     this.host = h('div', { id: 'wabawebe-msgai', style: 'position:fixed;z-index:2147482998;display:none' });
@@ -377,64 +383,77 @@ export class MessageAiButtons {
     shadow.append(h('style', null, PANEL_CSS));
     this.bar = h('div', { class: 'root' });
     shadow.append(this.bar);
-    this.host.addEventListener('mouseenter', () => this.hideTimer && clearTimeout(this.hideTimer));
-    this.host.addEventListener('mouseleave', () => this.scheduleHide());
+    this.host.addEventListener('mouseenter', () => {
+      this.overHost = true;
+      this.cancelHide();
+    });
+    this.host.addEventListener('mouseleave', () => {
+      this.overHost = false;
+      this.scheduleHide();
+    });
   }
 
   start(): void {
     document.body.appendChild(this.host);
-    document.addEventListener('mouseover', (e) => this.onOver(e), true);
+    // só conta com o mouse em cima do balão (a linha do WhatsApp ocupa a largura toda da conversa)
+    document.addEventListener(
+      'mousemove',
+      (e) => {
+        this.lastMove = e;
+        if (!this.frame)
+          this.frame = requestAnimationFrame(() => {
+            this.frame = 0;
+            if (this.lastMove) this.onMove(this.lastMove);
+          });
+      },
+      true,
+    );
   }
 
+  private onMove(e: MouseEvent): void {
+    if (this.overHost) return;
+    const row = (e.target as HTMLElement | null)?.closest?.('#main [data-id]') as HTMLElement | null;
+    const r = row ? contentRect(row) : null;
+    const pad = 4;
+    const inside = !!r && e.clientX >= r.left - pad && e.clientX <= r.right + pad && e.clientY >= r.top - pad && e.clientY <= r.bottom + pad;
+    if (row && inside) this.onOver(row);
+    else if (this.current) this.scheduleHide();
+  }
+
+  /** Começa a contar para esconder uma vez só (mexer o mouse fora do balão não adia o sumiço). */
   private scheduleHide(): void {
-    if (this.hideTimer) clearTimeout(this.hideTimer);
+    if (this.hideTimer) return;
     this.hideTimer = setTimeout(() => {
+      this.hideTimer = null;
       this.host.style.display = 'none';
       this.current = null;
-    }, 600);
+    }, 250);
   }
 
-  private onOver(e: MouseEvent): void {
-    const hb = this.app.store.settings.headerButtons;
+  private cancelHide(): void {
+    if (this.hideTimer) clearTimeout(this.hideTimer);
+    this.hideTimer = null;
+  }
+
+  private onOver(row: HTMLElement): void {
+    // Traduzir/Transcrever ficam só no menu da mensagem do WhatsApp (MessageMenuItems);
+    // aqui sobra o "Restaurar" das mensagens apagadas que foram guardadas
     const restoreOn = this.app.store.settings.antiDelete.enabled && this.app.store.data.deleted.length > 0;
-    if (!hb.translate && !hb.transcribe && !restoreOn) return;
-    const target = e.target as HTMLElement | null;
-    const row = target?.closest?.('#main [data-id]') as HTMLElement | null;
-    if (!row) return;
+    if (!restoreOn) return;
     if (row === this.current) {
-      if (this.hideTimer) clearTimeout(this.hideTimer);
+      this.cancelHide();
       return;
     }
+    // data-id: id completo (versões antigas) ou só o código da mensagem (atual); a página aceita os dois
     const id = row.getAttribute('data-id') ?? '';
-    if (!id || !/@(c\.us|g\.us|lid)/.test(id)) return;
+    if (!id || (id.includes('@') && !/@(c\.us|g\.us|lid)/.test(id))) return;
     this.current = row;
-    if (this.hideTimer) clearTimeout(this.hideTimer);
-    row.addEventListener('mouseleave', () => this.scheduleHide(), { once: true });
-    const isAudio = !!row.querySelector('audio, [data-icon*="audio"], [data-icon*="ptt"], [aria-label*="áudio" i], [aria-label*="voice" i]');
+    this.cancelHide();
     clear(this.bar);
     const box = h('div', { class: 'hbar', style: 'background:var(--bg);border:1px solid var(--line);border-radius:99px;box-shadow:var(--shadow);padding:2px' });
-    const run = (label: string, fn: () => Promise<string>) =>
-      h('button', {
-        title: label,
-        style: 'width:auto;padding:0 10px;border-radius:99px;font:600 12px system-ui;color:var(--fg)',
-        onclick: async () => {
-          toast(t('aiWorking'));
-          try {
-            this.showResult(row, await fn());
-          } catch (err) {
-            toast(`${t('error')}: ${err instanceof Error ? err.message : err}`, 'error');
-          }
-        },
-      }, label);
-    if (hb.translate) box.append(run(t('aiTranslate'), async () => {
-      const info = await this.app.bridge.call<{ text: string } | null>('messageInfo', { id });
-      if (!info?.text) throw new Error(t('empty'));
-      return this.app.ai.translate(info.text);
-    }));
-    if (hb.transcribe && isAudio) box.append(run(t('aiTranscribe'), () => this.app.ai.transcribe(id)));
     // mensagem apagada que foi guardada: "Restaurar" mostra o conteúdo ali mesmo (e baixa a mídia),
     // como o botão de restaurar da referência
-    const deleted = restoreOn ? this.app.store.data.deleted.find((d) => d.id === id) : undefined;
+    const deleted = restoreOn ? this.app.store.data.deleted.find((d) => d.id === id || msgKey(d.id) === id) : undefined;
     if (deleted)
       box.append(
         h('button', {
@@ -455,21 +474,198 @@ export class MessageAiButtons {
       );
     if (!box.children.length) return;
     this.bar.append(box);
-    const r = row.getBoundingClientRect();
-    this.host.style.left = `${Math.max(8, Math.min(r.right - 180, innerWidth - 200))}px`;
-    this.host.style.top = `${Math.max(8, r.top - 14)}px`;
+    // encosta no canto de cima do balão (a linha do WhatsApp ocupa a largura toda da conversa)
+    const r = contentRect(row);
+    this.host.style.visibility = 'hidden';
     this.host.style.display = 'block';
+    const w = this.host.getBoundingClientRect().width || 180;
+    const outgoing = r.left + r.width / 2 > row.getBoundingClientRect().left + row.getBoundingClientRect().width / 2;
+    const left = outgoing ? r.left - w + 24 : r.right - 24;
+    this.host.style.left = `${Math.max(8, Math.min(left, innerWidth - w - 8))}px`;
+    this.host.style.top = `${Math.max(8, r.top - 16)}px`;
+    this.host.style.visibility = 'visible';
   }
 
   private showResult(row: HTMLElement, text: string): void {
-    row.querySelector('.wabawebe-ai-result')?.remove();
-    const bubble = row.querySelector('.message-in, .message-out, [class*="message-"]') ?? row;
-    const div = document.createElement('div');
-    div.className = 'wabawebe-ai-result';
-    div.style.cssText = 'font-size:12.5px;line-height:1.4;padding:6px 10px 8px;margin-top:6px;border-top:1px solid rgba(0,0,0,.12);white-space:pre-wrap;opacity:.9';
-    div.textContent = `✨ ${text}`;
-    bubble.appendChild(div);
+    showAiResult(row, text);
   }
+}
+
+/** Balão de áudio/mensagem de voz (o WhatsApp não marca o tipo no DOM; vale o que der para ver). */
+function looksLikeAudio(row: HTMLElement): boolean {
+  return !!row.querySelector('audio, [data-icon*="audio"], [data-icon*="ptt"], [aria-label*="áudio" i], [aria-label*="voz" i], [aria-label*="voice" i], [role="slider"]');
+}
+
+/** Mostra o resultado da IA logo abaixo do conteúdo da mensagem. */
+function showAiResult(row: HTMLElement, text: string): void {
+  row.querySelector('.wabawebe-ai-result')?.remove();
+  const bubble = row.querySelector('.message-in, .message-out') ?? row;
+  const box = bubble.getBoundingClientRect();
+  const r = contentRect(row);
+  const outgoing = r.left + r.width / 2 > box.left + box.width / 2;
+  const div = document.createElement('div');
+  div.className = 'wabawebe-ai-result';
+  div.style.cssText =
+    'font-size:13px;line-height:1.45;padding:7px 11px;margin-top:4px;margin-bottom:8px;width:fit-content;max-width:min(520px,70%);border-left:3px solid #00a884;border-radius:6px;background:rgba(0,168,132,.10);white-space:pre-wrap;word-break:break-word;box-sizing:border-box';
+  // alinha com o balão: à esquerda para mensagens recebidas, à direita para as enviadas
+  if (outgoing) {
+    div.style.marginLeft = 'auto';
+    div.style.marginRight = `${Math.max(8, Math.round(box.right - r.right))}px`;
+  } else {
+    div.style.marginLeft = `${Math.max(8, Math.round(r.left - box.left))}px`;
+  }
+  div.textContent = `✨ ${text}`;
+  bubble.appendChild(div);
+}
+
+/** Retângulo do que aparece de fato na linha (o balão), ignorando a largura vazia da linha. */
+function contentRect(row: HTMLElement): DOMRect {
+  let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+  for (const el of row.querySelectorAll<HTMLElement>('*')) {
+    if (el.closest('.wabawebe-ai-result, .wabawebe-restored')) continue;
+    if (el.children.length && !(el instanceof SVGElement) && el.tagName !== 'IMG') continue;
+    const x = el.getBoundingClientRect();
+    if (x.width < 1 || x.height < 1) continue;
+    l = Math.min(l, x.left);
+    t = Math.min(t, x.top);
+    r = Math.max(r, x.right);
+    b = Math.max(b, x.bottom);
+  }
+  return l === Infinity ? row.getBoundingClientRect() : new DOMRect(l, t, r - l, b - t);
+}
+
+/**
+ * Coloca "Traduzir" e "Transcrever" no menu da mensagem do próprio WhatsApp (Responder, Reagir...).
+ * O menu é um [role="menu"] com cada opção num button[role="menuitem"] (dentro de um div próprio).
+ * Depois de um clique num balão, procura o menu aberto e acha a lista que junta os itens. O item
+ * novo é uma cópia de um item do WhatsApp, para ficar com a mesma aparência.
+ */
+export class MessageMenuItems {
+  private lastRow: HTMLElement | null = null;
+  private lastAt = 0;
+
+  constructor(private app: App) {}
+
+  start(): void {
+    const remember = (e: Event) => {
+      const row = (e.target as HTMLElement | null)?.closest?.('#main [data-id]') as HTMLElement | null;
+      if (row) {
+        this.lastRow = row;
+        this.lastAt = Date.now();
+      }
+    };
+    for (const ev of ['pointerdown', 'mousedown', 'contextmenu']) document.addEventListener(ev, remember, true);
+    new MutationObserver(() => {
+      if (!this.lastRow || Date.now() - this.lastAt > 4000) return;
+      const hb = this.app.store.settings.headerButtons;
+      if (!hb.translate && !hb.transcribe) return;
+      document.querySelectorAll<HTMLElement>('[role="menu"]').forEach((menu) => this.tryMenu(menu));
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+
+  private tryMenu(menu: HTMLElement): void {
+    if (menu.closest('#pane-side, #wabawebe-root')) return;
+    const list = findMenuList(menu);
+    const row = this.lastRow!;
+    const id = row.getAttribute('data-id') ?? '';
+    if (!list || !id || list.getAttribute('data-ww-filled') === id) return;
+    // se o WhatsApp reaproveitar o menu para outra mensagem, tira os itens da anterior
+    list.querySelectorAll('[data-ww-menu]').forEach((x) => x.remove());
+    list.setAttribute('data-ww-filled', id);
+    void this.fill(list, row, id);
+  }
+
+  private async fill(list: HTMLElement, row: HTMLElement, id: string): Promise<void> {
+    const hb = this.app.store.settings.headerButtons;
+    const info = await this.app.bridge.call<{ type: string; text: string } | null>('messageInfo', { id }, 1500).catch(() => null);
+    if (!list.isConnected || list.querySelector('[data-ww-menu]')) return;
+    const audio = info ? info.type === 'ptt' || info.type === 'audio' : looksLikeAudio(row);
+    const hasText = info ? !!info.text.trim() : !audio;
+    const items: HTMLElement[] = [];
+    if (hb.transcribe && audio) items.push(this.item(list, t('aiTranscribe'), 'mic', () => this.app.ai.transcribe(id), row));
+    if (hb.translate && hasText)
+      items.push(
+        this.item(list, t('aiTranslate'), 'translate', async () => {
+          const txt = info?.text || (await this.app.bridge.call<{ text: string } | null>('messageInfo', { id }))?.text || '';
+          if (!txt.trim()) throw new Error(t('empty'));
+          return this.app.ai.translate(txt);
+        }, row),
+      );
+    if (!items.length) return;
+    // logo depois do primeiro item (Responder)
+    const after = list.children[1] ?? null;
+    for (const it of items) list.insertBefore(it, after);
+  }
+
+  private item(list: HTMLElement, label: string, ic: IconName, run: () => Promise<string>, row: HTMLElement): HTMLElement {
+    const model = ([...list.children] as HTMLElement[]).find((k) => k.querySelector('[role="menuitem"], svg')) ?? (list.children[0] as HTMLElement);
+    const el = model.cloneNode(true) as HTMLElement;
+    el.setAttribute('data-ww-menu', '');
+    el.removeAttribute('id');
+    el.querySelectorAll('[id]').forEach((x) => x.removeAttribute('id'));
+    // texto: troca o primeiro trecho de texto e apaga os outros
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let first = true;
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      // o svg do WhatsApp tem um <title> escondido ("ic-reply"): não é o rótulo
+      if (!(n.textContent ?? '').trim() || n.parentElement?.closest('svg')) continue;
+      n.textContent = first ? label : '';
+      first = false;
+    }
+    if (first) el.append(label);
+    // ícone: troca o svg do WhatsApp pelo nosso, no mesmo tamanho
+    const svg = el.querySelector('svg');
+    if (svg) {
+      const size = Math.round(svg.getBoundingClientRect().width) || Number(svg.getAttribute('width')) || 20;
+      const mine = icon(ic, size).firstElementChild;
+      if (mine) svg.replaceWith(mine);
+    }
+    const key = row.getAttribute('data-id') ?? '';
+    el.addEventListener(
+      'click',
+      async (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        // fecha o menu do WhatsApp
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true }));
+        toast(t('aiWorking'));
+        try {
+          const text = await run();
+          const target = row.isConnected ? row : document.querySelector<HTMLElement>(`#main [data-id="${CSS.escape(key)}"]`);
+          if (target) showAiResult(target, text);
+        } catch (err) {
+          toast(`${t('error')}: ${err instanceof Error ? err.message : err}`, 'error');
+        }
+      },
+      true,
+    );
+    return el;
+  }
+}
+
+/**
+ * Lista de opções de um menu: sobe do primeiro [role="menuitem"] até o bloco que junta 4+ itens.
+ * Sem menuitem, cai no jeito genérico (bloco com 4+ filhos curtos que têm ícone).
+ */
+function findMenuList(root: HTMLElement): HTMLElement | null {
+  const item = root.querySelector<HTMLElement>('[role="menuitem"]');
+  if (item) {
+    for (let a = item.parentElement; a && a !== root.parentElement; a = a.parentElement) {
+      const withItem = [...a.children].filter((k) => k.matches('[role="menuitem"]') || k.querySelector('[role="menuitem"]'));
+      if (withItem.length >= 4) return a;
+    }
+  }
+  const cands = [root, ...root.querySelectorAll<HTMLElement>('ul, ol, div')];
+  for (const el of cands) {
+    const kids = [...el.children] as HTMLElement[];
+    if (kids.length < 4 || kids.length > 16) continue;
+    const ok = kids.filter((k) => {
+      const txt = (k.textContent ?? '').trim();
+      return !!k.querySelector('svg') && txt.length > 0 && txt.length < 40;
+    });
+    if (ok.length >= 4 && ok.length >= kids.length - 2) return el;
+  }
+  return null;
 }
 
 /**

@@ -4150,6 +4150,8 @@
     wifiOff: wrap('<path d="M4 4.5 20 19.5"/><path d="M8.5 15.5a5 5 0 0 1 6.5-.5M5.5 12a9 9 0 0 1 5-2.5M15.5 9.8a9 9 0 0 1 3 2.2"/><circle cx="12" cy="19" r=".8"/>'),
     like: wrap('<path d="M7.5 10.5v9h-3v-9z"/><path d="M7.5 10.5 11 4.5a2 2 0 0 1 2.5 2.3L13 10h5a2 2 0 0 1 2 2.3l-1.1 5.5a2 2 0 0 1-2 1.7H7.5"/>'),
     info: wrap('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".7"/>'),
+    translate: wrap('<path d="M4 5.5h8M8 3.5v2"/><path d="M10.5 5.5c-.6 3.6-3 6.6-6 8"/><path d="M6.5 8.5c1.2 2.2 3 3.8 5 4.8"/><path d="M13 20.5l4-9 4 9M14.5 17.5h5"/>'),
+    mic: wrap('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>'),
     bolt: wrap('<path d="M13 3 6 13.5h5L10 21l7.5-11H12.5z"/>')
   };
   function icon(name, size = 20) {
@@ -6342,7 +6344,7 @@ ${text}`;
       return this.generate(buildTranslateRequest(text, this.app.store.settings.ai.translateTo));
     }
     async transcribe(msgId) {
-      const dataUrl = await this.app.bridge.call("downloadMedia", { id: msgId }, 12e4);
+      const dataUrl = await this.app.bridge.call("downloadMediaByKey", { id: msgId }, 12e4);
       return this.generate(buildTranscribeRequest(dataUrl));
     }
     async test() {
@@ -42008,7 +42010,7 @@ ${text}`;
     if (exact) return exact;
     const key = msgKey(m.id);
     if (key) {
-      const byKey = document.querySelector(`#main [data-id*="${CSS.escape(`_${key}`)}"]`);
+      const byKey = document.querySelector(`#main [data-id="${CSS.escape(key)}"]`) ?? document.querySelector(`#main [data-id*="${CSS.escape(`_${key}`)}"]`);
       if (byKey) return byKey;
     }
     const times = clockForms(m.t);
@@ -42285,63 +42287,74 @@ ${text}`;
       shadow.append(h("style", null, PANEL_CSS));
       this.bar = h("div", { class: "root" });
       shadow.append(this.bar);
-      this.host.addEventListener("mouseenter", () => this.hideTimer && clearTimeout(this.hideTimer));
-      this.host.addEventListener("mouseleave", () => this.scheduleHide());
+      this.host.addEventListener("mouseenter", () => {
+        this.overHost = true;
+        this.cancelHide();
+      });
+      this.host.addEventListener("mouseleave", () => {
+        this.overHost = false;
+        this.scheduleHide();
+      });
     }
     app;
     host;
     bar;
     current = null;
     hideTimer = null;
+    overHost = false;
+    frame = 0;
+    lastMove = null;
     start() {
       document.body.appendChild(this.host);
-      document.addEventListener("mouseover", (e) => this.onOver(e), true);
+      document.addEventListener(
+        "mousemove",
+        (e) => {
+          this.lastMove = e;
+          if (!this.frame)
+            this.frame = requestAnimationFrame(() => {
+              this.frame = 0;
+              if (this.lastMove) this.onMove(this.lastMove);
+            });
+        },
+        true
+      );
     }
+    onMove(e) {
+      if (this.overHost) return;
+      const row = e.target?.closest?.("#main [data-id]");
+      const r = row ? contentRect(row) : null;
+      const pad = 4;
+      const inside = !!r && e.clientX >= r.left - pad && e.clientX <= r.right + pad && e.clientY >= r.top - pad && e.clientY <= r.bottom + pad;
+      if (row && inside) this.onOver(row);
+      else if (this.current) this.scheduleHide();
+    }
+    /** Começa a contar para esconder uma vez só (mexer o mouse fora do balão não adia o sumiço). */
     scheduleHide() {
-      if (this.hideTimer) clearTimeout(this.hideTimer);
+      if (this.hideTimer) return;
       this.hideTimer = setTimeout(() => {
+        this.hideTimer = null;
         this.host.style.display = "none";
         this.current = null;
-      }, 600);
+      }, 250);
     }
-    onOver(e) {
-      const hb = this.app.store.settings.headerButtons;
+    cancelHide() {
+      if (this.hideTimer) clearTimeout(this.hideTimer);
+      this.hideTimer = null;
+    }
+    onOver(row) {
       const restoreOn = this.app.store.settings.antiDelete.enabled && this.app.store.data.deleted.length > 0;
-      if (!hb.translate && !hb.transcribe && !restoreOn) return;
-      const target = e.target;
-      const row = target?.closest?.("#main [data-id]");
-      if (!row) return;
+      if (!restoreOn) return;
       if (row === this.current) {
-        if (this.hideTimer) clearTimeout(this.hideTimer);
+        this.cancelHide();
         return;
       }
       const id = row.getAttribute("data-id") ?? "";
-      if (!id || !/@(c\.us|g\.us|lid)/.test(id)) return;
+      if (!id || id.includes("@") && !/@(c\.us|g\.us|lid)/.test(id)) return;
       this.current = row;
-      if (this.hideTimer) clearTimeout(this.hideTimer);
-      row.addEventListener("mouseleave", () => this.scheduleHide(), { once: true });
-      const isAudio = !!row.querySelector('audio, [data-icon*="audio"], [data-icon*="ptt"], [aria-label*="áudio" i], [aria-label*="voice" i]');
+      this.cancelHide();
       clear(this.bar);
       const box = h("div", { class: "hbar", style: "background:var(--bg);border:1px solid var(--line);border-radius:99px;box-shadow:var(--shadow);padding:2px" });
-      const run = (label, fn) => h("button", {
-        title: label,
-        style: "width:auto;padding:0 10px;border-radius:99px;font:600 12px system-ui;color:var(--fg)",
-        onclick: async () => {
-          toast(t("aiWorking"));
-          try {
-            this.showResult(row, await fn());
-          } catch (err) {
-            toast(`${t("error")}: ${err instanceof Error ? err.message : err}`, "error");
-          }
-        }
-      }, label);
-      if (hb.translate) box.append(run(t("aiTranslate"), async () => {
-        const info = await this.app.bridge.call("messageInfo", { id });
-        if (!info?.text) throw new Error(t("empty"));
-        return this.app.ai.translate(info.text);
-      }));
-      if (hb.transcribe && isAudio) box.append(run(t("aiTranscribe"), () => this.app.ai.transcribe(id)));
-      const deleted = restoreOn ? this.app.store.data.deleted.find((d) => d.id === id) : void 0;
+      const deleted = restoreOn ? this.app.store.data.deleted.find((d) => d.id === id || msgKey(d.id) === id) : void 0;
       if (deleted)
         box.append(
           h("button", {
@@ -42362,21 +42375,169 @@ ${text}`;
         );
       if (!box.children.length) return;
       this.bar.append(box);
-      const r = row.getBoundingClientRect();
-      this.host.style.left = `${Math.max(8, Math.min(r.right - 180, innerWidth - 200))}px`;
-      this.host.style.top = `${Math.max(8, r.top - 14)}px`;
+      const r = contentRect(row);
+      this.host.style.visibility = "hidden";
       this.host.style.display = "block";
+      const w = this.host.getBoundingClientRect().width || 180;
+      const outgoing = r.left + r.width / 2 > row.getBoundingClientRect().left + row.getBoundingClientRect().width / 2;
+      const left = outgoing ? r.left - w + 24 : r.right - 24;
+      this.host.style.left = `${Math.max(8, Math.min(left, innerWidth - w - 8))}px`;
+      this.host.style.top = `${Math.max(8, r.top - 16)}px`;
+      this.host.style.visibility = "visible";
     }
     showResult(row, text) {
-      row.querySelector(".wabawebe-ai-result")?.remove();
-      const bubble = row.querySelector('.message-in, .message-out, [class*="message-"]') ?? row;
-      const div = document.createElement("div");
-      div.className = "wabawebe-ai-result";
-      div.style.cssText = "font-size:12.5px;line-height:1.4;padding:6px 10px 8px;margin-top:6px;border-top:1px solid rgba(0,0,0,.12);white-space:pre-wrap;opacity:.9";
-      div.textContent = `✨ ${text}`;
-      bubble.appendChild(div);
+      showAiResult(row, text);
     }
   };
+  function looksLikeAudio(row) {
+    return !!row.querySelector('audio, [data-icon*="audio"], [data-icon*="ptt"], [aria-label*="áudio" i], [aria-label*="voz" i], [aria-label*="voice" i], [role="slider"]');
+  }
+  function showAiResult(row, text) {
+    row.querySelector(".wabawebe-ai-result")?.remove();
+    const bubble = row.querySelector(".message-in, .message-out") ?? row;
+    const box = bubble.getBoundingClientRect();
+    const r = contentRect(row);
+    const outgoing = r.left + r.width / 2 > box.left + box.width / 2;
+    const div = document.createElement("div");
+    div.className = "wabawebe-ai-result";
+    div.style.cssText = "font-size:13px;line-height:1.45;padding:7px 11px;margin-top:4px;margin-bottom:8px;width:fit-content;max-width:min(520px,70%);border-left:3px solid #00a884;border-radius:6px;background:rgba(0,168,132,.10);white-space:pre-wrap;word-break:break-word;box-sizing:border-box";
+    if (outgoing) {
+      div.style.marginLeft = "auto";
+      div.style.marginRight = `${Math.max(8, Math.round(box.right - r.right))}px`;
+    } else {
+      div.style.marginLeft = `${Math.max(8, Math.round(r.left - box.left))}px`;
+    }
+    div.textContent = `✨ ${text}`;
+    bubble.appendChild(div);
+  }
+  function contentRect(row) {
+    let l = Infinity, t2 = Infinity, r = -Infinity, b = -Infinity;
+    for (const el of row.querySelectorAll("*")) {
+      if (el.closest(".wabawebe-ai-result, .wabawebe-restored")) continue;
+      if (el.children.length && !(el instanceof SVGElement) && el.tagName !== "IMG") continue;
+      const x = el.getBoundingClientRect();
+      if (x.width < 1 || x.height < 1) continue;
+      l = Math.min(l, x.left);
+      t2 = Math.min(t2, x.top);
+      r = Math.max(r, x.right);
+      b = Math.max(b, x.bottom);
+    }
+    return l === Infinity ? row.getBoundingClientRect() : new DOMRect(l, t2, r - l, b - t2);
+  }
+  var MessageMenuItems = class {
+    constructor(app) {
+      this.app = app;
+    }
+    app;
+    lastRow = null;
+    lastAt = 0;
+    start() {
+      const remember = (e) => {
+        const row = e.target?.closest?.("#main [data-id]");
+        if (row) {
+          this.lastRow = row;
+          this.lastAt = Date.now();
+        }
+      };
+      for (const ev of ["pointerdown", "mousedown", "contextmenu"]) document.addEventListener(ev, remember, true);
+      new MutationObserver(() => {
+        if (!this.lastRow || Date.now() - this.lastAt > 4e3) return;
+        const hb = this.app.store.settings.headerButtons;
+        if (!hb.translate && !hb.transcribe) return;
+        document.querySelectorAll('[role="menu"]').forEach((menu) => this.tryMenu(menu));
+      }).observe(document.body, { childList: true, subtree: true });
+    }
+    tryMenu(menu) {
+      if (menu.closest("#pane-side, #wabawebe-root")) return;
+      const list = findMenuList(menu);
+      const row = this.lastRow;
+      const id = row.getAttribute("data-id") ?? "";
+      if (!list || !id || list.getAttribute("data-ww-filled") === id) return;
+      list.querySelectorAll("[data-ww-menu]").forEach((x) => x.remove());
+      list.setAttribute("data-ww-filled", id);
+      void this.fill(list, row, id);
+    }
+    async fill(list, row, id) {
+      const hb = this.app.store.settings.headerButtons;
+      const info = await this.app.bridge.call("messageInfo", { id }, 1500).catch(() => null);
+      if (!list.isConnected || list.querySelector("[data-ww-menu]")) return;
+      const audio = info ? info.type === "ptt" || info.type === "audio" : looksLikeAudio(row);
+      const hasText = info ? !!info.text.trim() : !audio;
+      const items = [];
+      if (hb.transcribe && audio) items.push(this.item(list, t("aiTranscribe"), "mic", () => this.app.ai.transcribe(id), row));
+      if (hb.translate && hasText)
+        items.push(
+          this.item(list, t("aiTranslate"), "translate", async () => {
+            const txt = info?.text || (await this.app.bridge.call("messageInfo", { id }))?.text || "";
+            if (!txt.trim()) throw new Error(t("empty"));
+            return this.app.ai.translate(txt);
+          }, row)
+        );
+      if (!items.length) return;
+      const after = list.children[1] ?? null;
+      for (const it of items) list.insertBefore(it, after);
+    }
+    item(list, label, ic, run, row) {
+      const model = [...list.children].find((k) => k.querySelector('[role="menuitem"], svg')) ?? list.children[0];
+      const el = model.cloneNode(true);
+      el.setAttribute("data-ww-menu", "");
+      el.removeAttribute("id");
+      el.querySelectorAll("[id]").forEach((x) => x.removeAttribute("id"));
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      let first = true;
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        if (!(n.textContent ?? "").trim() || n.parentElement?.closest("svg")) continue;
+        n.textContent = first ? label : "";
+        first = false;
+      }
+      if (first) el.append(label);
+      const svg = el.querySelector("svg");
+      if (svg) {
+        const size = Math.round(svg.getBoundingClientRect().width) || Number(svg.getAttribute("width")) || 20;
+        const mine = icon(ic, size).firstElementChild;
+        if (mine) svg.replaceWith(mine);
+      }
+      const key = row.getAttribute("data-id") ?? "";
+      el.addEventListener(
+        "click",
+        async (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", keyCode: 27, bubbles: true }));
+          toast(t("aiWorking"));
+          try {
+            const text = await run();
+            const target = row.isConnected ? row : document.querySelector(`#main [data-id="${CSS.escape(key)}"]`);
+            if (target) showAiResult(target, text);
+          } catch (err) {
+            toast(`${t("error")}: ${err instanceof Error ? err.message : err}`, "error");
+          }
+        },
+        true
+      );
+      return el;
+    }
+  };
+  function findMenuList(root2) {
+    const item = root2.querySelector('[role="menuitem"]');
+    if (item) {
+      for (let a = item.parentElement; a && a !== root2.parentElement; a = a.parentElement) {
+        const withItem = [...a.children].filter((k) => k.matches('[role="menuitem"]') || k.querySelector('[role="menuitem"]'));
+        if (withItem.length >= 4) return a;
+      }
+    }
+    const cands = [root2, ...root2.querySelectorAll("ul, ol, div")];
+    for (const el of cands) {
+      const kids = [...el.children];
+      if (kids.length < 4 || kids.length > 16) continue;
+      const ok = kids.filter((k) => {
+        const txt = (k.textContent ?? "").trim();
+        return !!k.querySelector("svg") && txt.length > 0 && txt.length < 40;
+      });
+      if (ok.length >= 4 && ok.length >= kids.length - 2) return el;
+    }
+    return null;
+  }
   var QuickReplyBar = class {
     constructor(app) {
       this.app = app;
@@ -42629,6 +42790,7 @@ ${text}`;
       new QuickReplies(app).start();
       new QuickReplyBar(app).start();
       new MessageAiButtons(app).start();
+      new MessageMenuItems(app).start();
       new ToolbarButton(app, () => panel.toggle(), (v) => panel.setFabVisible(v)).start();
       listJump.start();
       localPins.start();

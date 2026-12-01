@@ -23,6 +23,23 @@ function wid(w: any): string {
   return w._serialized ?? (w.user && w.server ? `${w.user}@${w.server}` : String(w));
 }
 
+/**
+ * Mensagem pelo id completo ("false_5588...@c.us_3EB0...") ou só pelo código ("3EB0..."), que é o
+ * que o WhatsApp Web passou a pôr no data-id dos balões. O código é procurado na conversa aberta.
+ */
+async function findMessage(id: string): Promise<any> {
+  if (!id) return null;
+  if (id.includes('@')) return WPP.chat.getMessageById(id).catch(() => null);
+  const store = WPP.whatsapp?.MsgStore;
+  const all: any[] = store?.getModelsArray?.() ?? store?.models ?? [];
+  const hit = all.find((m: any) => m?.id?.id === id);
+  if (hit) return hit;
+  const chat = WPP.chat.getActiveChat?.();
+  if (!chat) return null;
+  const msgs: any[] = await WPP.chat.getMessages(chat.id, { count: 300 }).catch(() => []);
+  return msgs.find((m: any) => m?.id?.id === id) ?? null;
+}
+
 function sleep(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms));
 }
@@ -550,7 +567,7 @@ const handlers: Record<string, Handler> = {
 
   /** Tipo e texto de uma mensagem pelo id (botões Traduzir/Transcrever). */
   messageInfo: async (p: { id: string }) => {
-    const m = await WPP.chat.getMessageById(p.id).catch(() => null);
+    const m = await findMessage(p.id);
     if (!m) return null;
     return { id: wid(m.id), type: m.type, text: m.type === 'chat' ? m.body || '' : m.caption || '', chatId: wid(m.id?.remote), fromMe: !!m.id?.fromMe };
   },
@@ -644,6 +661,13 @@ function setupEvents(): void {
 }
 
 /** Baixa a mídia de uma mensagem (para o anti-apagar), quando pedida pelo content. */
+/** Baixa a mídia aceitando também só o código da mensagem (data-id do balão). */
+handlers.downloadMediaByKey = async (p: { id: string }) => {
+  const m = await findMessage(p.id);
+  if (!m) throw new Error('not_found');
+  return blobToDataUrl(await WPP.chat.downloadMedia(wid(m.id)));
+};
+
 handlers.cacheMedia = async (p: { id: string; maxBytes: number }) => {
   const m = WPP.chat.getMessageById ? await WPP.chat.getMessageById(p.id).catch(() => null) : null;
   if (!m || !ATTACH_TYPES.includes(m.type)) return null;

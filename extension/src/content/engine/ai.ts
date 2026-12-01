@@ -82,7 +82,7 @@ export class AiClient {
   }
 
   async transcribe(msgId: string): Promise<string> {
-    const dataUrl = await this.app.bridge.call<string>('downloadMedia', { id: msgId }, 120_000);
+    const dataUrl = await this.app.bridge.call<string>('downloadMediaByKey', { id: msgId }, 120_000);
     return this.generate(buildTranscribeRequest(dataUrl));
   }
 
