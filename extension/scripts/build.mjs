@@ -50,7 +50,8 @@ function firefoxManifest(m) {
   fx.browser_specific_settings = {
     gecko: {
       id: 'waba-webe@extension',
-      strict_min_version: '128.0',
+      // 140: primeira versão que entende data_collection_permissions (sem alerta no AMO)
+      strict_min_version: '140.0',
       data_collection_permissions: { required: ['none'] },
     },
   };
@@ -67,7 +68,7 @@ async function buildTarget({ out, firefox, zipName }) {
   mkdirSync(join(out, 'vendor'), { recursive: true });
   await build({
     ...common,
-    target: firefox ? ['firefox128'] : ['chrome110'],
+    target: firefox ? ['firefox140'] : ['chrome110'],
     define: { __FIREFOX__: String(firefox) },
     entryPoints,
     outdir: out,

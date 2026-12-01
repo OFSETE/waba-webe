@@ -64,7 +64,7 @@ export class ToolbarButton {
         .navbtn svg{width:26px;height:26px}
         .navbtn.blink svg{animation:wwblink 1s ease-in-out infinite}
         @keyframes wwblink{50%{opacity:.35}}`),
-      h('button', { class: 'navbtn', title: 'WABA WEBE', 'aria-label': 'WABA WEBE', html: logoSvg(), onclick: () => this.onClick() }),
+      h('button', { class: 'navbtn', title: 'WABA WEBE', 'aria-label': 'WABA WEBE', svg: logoSvg(), onclick: () => this.onClick() }),
     );
     bar.appendChild(this.host);
     this.setFabVisible(false);

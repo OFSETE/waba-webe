@@ -4029,6 +4029,13 @@
       else el.appendChild(c instanceof Node ? c : document.createTextNode(String(c)));
     }
   }
+  function svgFrom(markup) {
+    const src = /<svg[^>]*\sxmlns=/.test(markup) ? markup : markup.replace(/<svg\b/, '<svg xmlns="http://www.w3.org/2000/svg"');
+    const doc = new DOMParser().parseFromString(src, "image/svg+xml");
+    const root2 = doc.documentElement;
+    if (!root2 || root2.nodeName === "parsererror" || root2.getElementsByTagName("parsererror").length) return document.createTextNode("");
+    return document.importNode(root2, true);
+  }
   function h(tag, props, ...children) {
     const el = document.createElement(tag);
     if (props) {
@@ -4036,7 +4043,7 @@
         if (v === void 0 || v === null || v === false) continue;
         if (k === "class") el.className = String(v);
         else if (k === "style") el.setAttribute("style", String(v));
-        else if (k === "html") el.innerHTML = String(v);
+        else if (k === "svg") el.appendChild(svgFrom(String(v)));
         else if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2).toLowerCase(), v);
         else if (PROP_KEYS.has(k)) el[k] = v;
         else el.setAttribute(k, v === true ? "" : String(v));
@@ -4151,7 +4158,7 @@
   function icon(name, size = 20) {
     const s = document.createElement("span");
     s.className = "ico";
-    s.innerHTML = ICONS[name].replace(/width="20" height="20"/, `width="${size}" height="${size}"`);
+    s.appendChild(svgFrom(ICONS[name].replace(/width="20" height="20"/, `width="${size}" height="${size}"`)));
     return s;
   }
   var logoSeq = 0;
@@ -4571,7 +4578,7 @@ a { color: var(--accent2); }
         .navbtn svg{width:26px;height:26px}
         .navbtn.blink svg{animation:wwblink 1s ease-in-out infinite}
         @keyframes wwblink{50%{opacity:.35}}`),
-        h("button", { class: "navbtn", title: "WABA WEBE", "aria-label": "WABA WEBE", html: logoSvg(), onclick: () => this.onClick() })
+        h("button", { class: "navbtn", title: "WABA WEBE", "aria-label": "WABA WEBE", svg: logoSvg(), onclick: () => this.onClick() })
       );
       bar.appendChild(this.host);
       this.setFabVisible(false);
@@ -6392,7 +6399,7 @@ ${text}`;
         h(
           "div",
           { class: "top" },
-          h("span", { html: logoSvg(), style: "line-height:0" }),
+          h("span", { svg: logoSvg(), style: "line-height:0" }),
           h("div", null, h("div", { class: "title" }, "WABA WEBE"), this.statusEl),
           h("div", { class: "spacer" }),
           this.offlineBtn,
@@ -6400,7 +6407,7 @@ ${text}`;
         ),
         h("div", { class: "body" }, this.nav, this.content)
       );
-      this.fab = h("button", { class: "fab", title: "WABA WEBE", html: logoSvg(), onclick: () => this.toggle() });
+      this.fab = h("button", { class: "fab", title: "WABA WEBE", svg: logoSvg(), onclick: () => this.toggle() });
       this.root.append(this.fab, this.panel);
       mount.appendChild(this.host);
       app.ui = {

@@ -52,7 +52,7 @@ export class Panel {
       'div',
       { class: 'panel', role: 'dialog', 'aria-label': 'WABA WEBE' },
       h('div', { class: 'top' },
-        h('span', { html: logoSvg(), style: 'line-height:0' }),
+        h('span', { svg: logoSvg(), style: 'line-height:0' }),
         h('div', null, h('div', { class: 'title' }, 'WABA WEBE'), this.statusEl),
         h('div', { class: 'spacer' }),
         this.offlineBtn,
@@ -60,7 +60,7 @@ export class Panel {
       ),
       h('div', { class: 'body' }, this.nav, this.content),
     );
-    this.fab = h('button', { class: 'fab', title: 'WABA WEBE', html: logoSvg(), onclick: () => this.toggle() });
+    this.fab = h('button', { class: 'fab', title: 'WABA WEBE', svg: logoSvg(), onclick: () => this.toggle() });
     this.root.append(this.fab, this.panel);
     mount.appendChild(this.host);
 

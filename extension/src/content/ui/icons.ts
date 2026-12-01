@@ -1,5 +1,7 @@
 // Ícones SVG próprios (traço de 1.8 px, 24×24).
 
+import { svgFrom } from './h';
+
 const wrap = (inner: string) =>
   `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
 
@@ -48,7 +50,7 @@ export type IconName = keyof typeof ICONS;
 export function icon(name: IconName, size = 20): HTMLSpanElement {
   const s = document.createElement('span');
   s.className = 'ico';
-  s.innerHTML = ICONS[name].replace(/width="20" height="20"/, `width="${size}" height="${size}"`);
+  s.appendChild(svgFrom(ICONS[name].replace(/width="20" height="20"/, `width="${size}" height="${size}"`)));
   return s;
 }
 
