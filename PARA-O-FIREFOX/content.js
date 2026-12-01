@@ -411,6 +411,8 @@
     hb_restoreDeleted: "Restaurar mensajes eliminados en el chat",
     hbRestoreDeleted: "Restaurar mensajes eliminados en este chat",
     restoredInChat: "{n} mensaje(s) eliminado(s) restaurado(s) en este chat.",
+    openImage: "Abrir imagen",
+    restoreNotSaved: 'Este mensaje no se guardó antes de eliminarse, así que no se puede restaurar. Solo vuelve lo que llegue con "Guardar mensajes recibidos" activado.',
     restoredNoneVisible: "Ninguno de los mensajes guardados está visible ahora. Desplázate hasta ellos o haz clic en uno de la lista.",
     noDeletedInChat: "No hay mensajes eliminados guardados en este chat.",
     restoredLabel: "Eliminado por el remitente · restaurado",
@@ -956,6 +958,8 @@
     hb_restoreDeleted: "استعادة الرسائل المحذوفة في المحادثة",
     hbRestoreDeleted: "استعادة الرسائل المحذوفة في هذه المحادثة",
     restoredInChat: "تمت استعادة {n} رسالة محذوفة في هذه المحادثة.",
+    openImage: "فتح الصورة",
+    restoreNotSaved: "لم تُحفظ هذه الرسالة قبل حذفها، لذا لا يمكن استعادتها. يمكن استعادة ما يصل فقط أثناء تفعيل حفظ الرسائل المستلمة.",
     restoredNoneVisible: "لا توجد أي رسالة محفوظة ظاهرة الآن. مرّر المحادثة إليها أو انقر على واحدة من القائمة.",
     noDeletedInChat: "لا توجد رسائل محذوفة محفوظة لهذه المحادثة.",
     restoredLabel: "حذفها المرسل · تمت استعادتها",
@@ -1501,6 +1505,8 @@
     hb_restoreDeleted: "Восстанавливать удалённые сообщения в чате",
     hbRestoreDeleted: "Восстановить удалённые сообщения в этом чате",
     restoredInChat: "Восстановлено удалённых сообщений в этом чате: {n}.",
+    openImage: "Открыть изображение",
+    restoreNotSaved: "Это сообщение не было сохранено до удаления, поэтому его нельзя восстановить. Вернуть можно только то, что пришло при включённом сохранении входящих.",
     restoredNoneVisible: "Сейчас ни одно из сохранённых сообщений не видно. Прокрутите чат до них или нажмите на сообщение в списке.",
     noDeletedInChat: "Для этого чата нет сохранённых удалённых сообщений.",
     restoredLabel: "Удалено отправителем · восстановлено",
@@ -2046,6 +2052,8 @@
     hb_restoreDeleted: "Sohbette silinen mesajları geri yükle",
     hbRestoreDeleted: "Bu sohbette silinen mesajları geri yükle",
     restoredInChat: "Bu sohbette {n} silinen mesaj geri yüklendi.",
+    openImage: "Resmi aç",
+    restoreNotSaved: "Bu mesaj silinmeden önce kaydedilmedi, bu yüzden geri yüklenemez. Yalnızca gelen mesajları kaydetme açıkken gelenler geri getirilebilir.",
     restoredNoneVisible: "Kaydedilen mesajların hiçbiri şu anda görünmüyor. Sohbeti onlara kaydırın veya listeden birine tıklayın.",
     noDeletedInChat: "Bu sohbet için saklanan silinmiş mesaj yok.",
     restoredLabel: "Gönderen sildi · geri yüklendi",
@@ -2603,6 +2611,8 @@
     noDeletedInChat: "Nenhuma mensagem apagada guardada nesta conversa.",
     restoredLabel: "Apagada pelo remetente · restaurada",
     restoredOffScreen: "Fora da tela: clique para ver",
+    openImage: "Abrir imagem",
+    restoreNotSaved: 'Esta mensagem não foi guardada antes de ser apagada, então não dá para restaurar. Só o que chegar com "Guardar mensagens recebidas" ligado pode voltar.',
     restoredNoneVisible: "Nenhuma das mensagens guardadas está visível agora. Role a conversa até elas ou clique numa da lista.",
     restoreNeedsAntiDelete: 'Ligue "Guardar mensagens recebidas" aqui em Removidas. A partir daí, o que for apagado poderá ser restaurado (mensagens apagadas antes disso não têm como voltar).',
     kind_call: "Chamada agendada",
@@ -3152,6 +3162,8 @@
     noDeletedInChat: "No deleted messages kept for this chat.",
     restoredLabel: "Deleted by the sender · restored",
     restoredOffScreen: "Off screen: click to view",
+    openImage: "Open image",
+    restoreNotSaved: 'This message was not saved before it was deleted, so it cannot be restored. Only messages received while "Keep received messages" is on can come back.',
     restoredNoneVisible: "None of the saved messages is visible right now. Scroll to them or click one in the list.",
     restoreNeedsAntiDelete: 'Turn on "Keep received messages" here under Deleted. From then on, deleted messages can be restored (ones deleted before that cannot be recovered).',
     kind_call: "Scheduled call",
@@ -4635,6 +4647,23 @@ a { color: var(--accent2); }
       return on;
     }
   };
+  function isChatMediaViewer() {
+    for (const title of document.querySelectorAll("svg title")) {
+      const name = (title.textContent ?? "").trim();
+      if (!/^ic-(grade|star|push-pin|keep|zoom)/i.test(name)) continue;
+      const svg = title.closest("svg");
+      if (!svg || svg.closest('#main, #side, #pane-side, #wabawebe-root, [role="menu"]')) continue;
+      const r = svg.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) return true;
+    }
+    for (const b of document.querySelectorAll("[aria-label]")) {
+      if (b.closest('#main, #side, #pane-side, #wabawebe-root, [role="menu"]')) continue;
+      if (!/^(favoritar|fixar|ampliar|reduzir|zoom|star|pin|destacar)/i.test(b.getAttribute("aria-label") ?? "")) continue;
+      const r = b.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) return true;
+    }
+    return false;
+  }
   var StatusDownloader = class {
     constructor(app) {
       this.app = app;
@@ -4662,6 +4691,7 @@ a { color: var(--accent2); }
         return r.width > 240 && r.height > 240 && src && !src.startsWith("data:image/svg");
       });
       this.media = candidates.sort((a, b) => b.getBoundingClientRect().width * b.getBoundingClientRect().height - a.getBoundingClientRect().width * a.getBoundingClientRect().height)[0] ?? null;
+      if (this.media && isChatMediaViewer()) this.media = null;
       this.host.style.display = this.media ? "block" : "none";
     }
     async download() {
@@ -41957,6 +41987,7 @@ ${text}`;
     return new Date(sec * 1e3).toLocaleString(void 0, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
   }
   var RESTORED_ATTR = "data-ww-restored";
+  var restoredIds = /* @__PURE__ */ new Set();
   function msgKey(id) {
     const parts = id.split("_");
     return parts.length >= 3 ? parts[2] : "";
@@ -41968,8 +41999,17 @@ ${text}`;
     const h12 = hh % 12 || 12;
     return [`${String(hh).padStart(2, "0")}:${mm}`, `${hh}:${mm}`, `${h12}:${mm}`];
   }
+  var REVOKED_TEXT = /mensagem apagada|mensagem foi apagada|apagou esta mensagem|message was deleted|deleted this message|mensaje eliminado|se eliminó este mensaje/i;
+  function isRevokedRow(row) {
+    if (row.querySelector('[data-icon*="recalled"]')) return true;
+    const txt = (row.textContent ?? "").replace(/\s+/g, " ").trim();
+    return txt.length < 80 && REVOKED_TEXT.test(txt);
+  }
   function revokedRows() {
     const out = [];
+    document.querySelectorAll("#main [data-id]").forEach((row) => {
+      if (isRevokedRow(row) && !out.includes(row)) out.push(row);
+    });
     document.querySelectorAll('#main [data-icon="recalled"], #main [data-icon*="recalled"]').forEach((icon2) => {
       const row = icon2.closest("[data-id]") ?? icon2.closest('[role="row"]') ?? icon2.closest(".message-in, .message-out") ?? icon2.parentElement?.parentElement?.parentElement ?? null;
       if (row && !out.includes(row)) out.push(row);
@@ -41998,15 +42038,24 @@ ${text}`;
     const times = clockForms(m.t);
     return revokedRows().find((r) => !r.hasAttribute(RESTORED_ATTR) && times.includes(rowTime(r))) ?? null;
   }
-  function injectRestored(m) {
-    const row = rowOf(m);
+  function injectRestored(m, known) {
+    const row = known?.isConnected ? known : rowOf(m);
     if (!row) return false;
     row.setAttribute(RESTORED_ATTR, m.id);
     if (row.querySelector(`.${RESTORED_CLASS}`)) return true;
-    const bubble = row.querySelector(".message-in, .message-out") ?? row.querySelector('[class*="message-"]') ?? row;
+    const bubble = row.querySelector(".message-in, .message-out") ?? row;
+    const area = bubble.getBoundingClientRect();
+    const r = contentRect(row);
+    const outgoing = r.left + r.width / 2 > area.left + area.width / 2;
     const box = document.createElement("div");
     box.className = RESTORED_CLASS;
-    box.style.cssText = "margin:6px 8px 8px;padding:6px 10px;border-left:3px solid #00a884;border-radius:6px;background:rgba(0,168,132,.08);font-size:13.5px;line-height:1.4;white-space:pre-wrap;word-break:break-word;max-width:320px";
+    box.style.cssText = "margin-top:4px;margin-bottom:8px;padding:6px 10px;border-left:3px solid #00a884;border-radius:6px;background:rgba(0,168,132,.10);font-size:13.5px;line-height:1.4;white-space:pre-wrap;word-break:break-word;width:fit-content;max-width:min(360px,70%);box-sizing:border-box";
+    if (outgoing) {
+      box.style.marginLeft = "auto";
+      box.style.marginRight = `${Math.max(8, Math.round(area.right - r.right))}px`;
+    } else {
+      box.style.marginLeft = `${Math.max(8, Math.round(r.left - area.left))}px`;
+    }
     const label = document.createElement("div");
     label.style.cssText = "font-size:11px;font-weight:600;color:#00a884;margin-bottom:3px";
     label.textContent = `↺ ${t("restoredLabel")}`;
@@ -42023,7 +42072,13 @@ ${text}`;
     if (url && (mime.startsWith("image/") || m.type === "image" || m.type === "sticker")) {
       const img = document.createElement("img");
       img.src = url;
-      img.style.cssText = mediaStyle;
+      img.style.cssText = `${mediaStyle};cursor:zoom-in`;
+      img.title = t("openImage");
+      img.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openImageViewer(url, m.filename || `${m.type}-${m.id.slice(-8)}`);
+      });
       box.append(img);
     } else if (url && (mime.startsWith("video/") || m.type === "video")) {
       const v = document.createElement("video");
@@ -42032,11 +42087,7 @@ ${text}`;
       v.style.cssText = mediaStyle;
       box.append(v);
     } else if (url && (mime.startsWith("audio/") || m.type === "audio" || m.type === "ptt")) {
-      const a = document.createElement("audio");
-      a.src = url;
-      a.controls = true;
-      a.style.cssText = "display:block;margin-top:4px;max-width:100%";
-      box.append(a);
+      box.append(audioPlayer(url));
     } else if (url) {
       const a = document.createElement("a");
       a.href = url;
@@ -42060,6 +42111,143 @@ ${text}`;
     }
     bubble.appendChild(box);
     return true;
+  }
+  var SVG_NS = "http://www.w3.org/2000/svg";
+  function svgIcon(d) {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("width", "22");
+    svg.setAttribute("height", "22");
+    const path = document.createElementNS(SVG_NS, "path");
+    path.setAttribute("d", d);
+    path.setAttribute("fill", "currentColor");
+    svg.append(path);
+    return svg;
+  }
+  var PLAY_D = "M8 5.5v13l10.5-6.5z";
+  var PAUSE_D = "M7 5h3.5v14H7zM13.5 5H17v14h-3.5z";
+  var SPEEDS = [1, 1.5, 2];
+  function fmtClock(sec) {
+    if (!Number.isFinite(sec) || sec < 0) sec = 0;
+    const s = Math.floor(sec);
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  }
+  function audioPlayer(url) {
+    const audio = document.createElement("audio");
+    audio.src = url;
+    audio.preload = "metadata";
+    const wrap2 = document.createElement("div");
+    wrap2.style.cssText = "display:flex;align-items:center;gap:10px;margin-top:4px;min-width:240px;max-width:340px;color:inherit";
+    const play = document.createElement("button");
+    play.type = "button";
+    play.style.cssText = "flex:none;width:34px;height:34px;border:0;border-radius:50%;background:transparent;color:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0";
+    play.append(svgIcon(PLAY_D));
+    const mid = document.createElement("div");
+    mid.style.cssText = "flex:1;display:flex;flex-direction:column;gap:3px;min-width:0";
+    const bar = document.createElement("input");
+    bar.type = "range";
+    bar.min = "0";
+    bar.max = "1000";
+    bar.value = "0";
+    bar.style.cssText = "width:100%;margin:0;accent-color:#00a884;cursor:pointer";
+    const time = document.createElement("div");
+    time.style.cssText = "font-size:11px;opacity:.75";
+    time.textContent = "0:00";
+    mid.append(bar, time);
+    const speed = document.createElement("button");
+    speed.type = "button";
+    speed.textContent = "1×";
+    speed.title = "Velocidade";
+    speed.style.cssText = "flex:none;min-width:40px;height:24px;border:0;border-radius:99px;background:rgba(127,127,127,.28);color:inherit;font:700 12px system-ui;cursor:pointer;padding:0 8px";
+    let idx = 0;
+    let dragging = false;
+    const setIcon = () => play.replaceChildren(svgIcon(audio.paused ? PLAY_D : PAUSE_D));
+    const showTime = () => {
+      const d = audio.duration;
+      time.textContent = audio.paused && audio.currentTime === 0 && Number.isFinite(d) ? fmtClock(d) : fmtClock(audio.currentTime);
+      if (!dragging && Number.isFinite(d) && d > 0) bar.value = String(Math.round(audio.currentTime / d * 1e3));
+    };
+    play.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (audio.paused) void audio.play();
+      else audio.pause();
+    });
+    speed.addEventListener("click", (e) => {
+      e.stopPropagation();
+      idx = (idx + 1) % SPEEDS.length;
+      audio.playbackRate = SPEEDS[idx];
+      speed.textContent = `${String(SPEEDS[idx]).replace(".", ",")}×`;
+    });
+    bar.addEventListener("input", () => {
+      dragging = true;
+      const d = audio.duration;
+      if (Number.isFinite(d)) time.textContent = fmtClock(Number(bar.value) / 1e3 * d);
+    });
+    bar.addEventListener("change", () => {
+      const d = audio.duration;
+      if (Number.isFinite(d)) audio.currentTime = Number(bar.value) / 1e3 * d;
+      dragging = false;
+    });
+    bar.addEventListener("click", (e) => e.stopPropagation());
+    audio.addEventListener("play", setIcon);
+    audio.addEventListener("pause", setIcon);
+    audio.addEventListener("timeupdate", showTime);
+    audio.addEventListener("loadedmetadata", showTime);
+    audio.addEventListener("ended", () => {
+      audio.currentTime = 0;
+      setIcon();
+      showTime();
+    });
+    audio.addEventListener("play", () => audio.playbackRate = SPEEDS[idx]);
+    wrap2.append(play, mid, speed, audio);
+    return wrap2;
+  }
+  function openImageViewer(url, name) {
+    document.getElementById("wabawebe-viewer")?.remove();
+    const overlay = document.createElement("div");
+    overlay.id = "wabawebe-viewer";
+    overlay.style.cssText = "position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;cursor:zoom-out";
+    const img = document.createElement("img");
+    img.src = url;
+    img.style.cssText = "max-width:94vw;max-height:88vh;object-fit:contain;border-radius:6px;box-shadow:0 8px 40px rgba(0,0,0,.6);cursor:default";
+    img.addEventListener("click", (e) => e.stopPropagation());
+    const bar = document.createElement("div");
+    bar.style.cssText = "position:absolute;top:14px;right:16px;display:flex;gap:10px";
+    const btn2 = (label, onClick) => {
+      const b = document.createElement("button");
+      b.textContent = label;
+      b.style.cssText = "font:600 14px system-ui;color:#fff;background:rgba(255,255,255,.14);border:0;border-radius:99px;padding:8px 14px;cursor:pointer";
+      b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        onClick();
+      });
+      return b;
+    };
+    const close = () => {
+      overlay.remove();
+      document.removeEventListener("keydown", onKey, true);
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        close();
+      }
+    };
+    bar.append(
+      btn2(`⬇ ${t("download")}`, () => {
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }),
+      btn2("✕", close)
+    );
+    overlay.append(img, bar);
+    overlay.addEventListener("click", close);
+    document.addEventListener("keydown", onKey, true);
+    document.body.appendChild(overlay);
   }
   var HeaderButtons = class {
     constructor(app) {
@@ -42105,8 +42293,9 @@ ${text}`;
     /** O WhatsApp recria as linhas ao rolar; recoloca o conteúdo restaurado nas que voltaram. */
     reapply() {
       const id = this.chatId();
-      if (!id || !this.restoredChats.has(id) || !this.restoreOn()) return;
-      for (const m of [...this.deletedHere()].sort((a, b) => a.t - b.t)) injectRestored(m);
+      if (!id) return;
+      const whole = this.restoredChats.has(id) && this.restoreOn();
+      for (const m of [...this.deletedHere()].sort((a, b) => a.t - b.t)) if (whole || restoredIds.has(m.id)) injectRestored(m);
     }
     restoreHere(e) {
       const id = this.chatId();
@@ -42415,7 +42604,10 @@ ${text}`;
     lastAt = 0;
     start() {
       const remember = (e) => {
-        const row = e.target?.closest?.("#main [data-id]");
+        const target = e.target;
+        if (!target?.closest?.("#main")) return;
+        const me = e;
+        const row = rowAtY(me.clientY) ?? target.closest("#main [data-id]");
         if (row) {
           this.lastRow = row;
           this.lastAt = Date.now();
@@ -42424,8 +42616,8 @@ ${text}`;
       for (const ev of ["pointerdown", "mousedown", "contextmenu"]) document.addEventListener(ev, remember, true);
       new MutationObserver(() => {
         if (!this.lastRow || Date.now() - this.lastAt > 4e3) return;
-        const hb = this.app.store.settings.headerButtons;
-        if (!hb.translate && !hb.transcribe) return;
+        const s = this.app.store.settings;
+        if (!s.headerButtons.translate && !s.headerButtons.transcribe && !s.antiDelete.enabled && !this.app.store.data.deleted.length) return;
         document.querySelectorAll('[role="menu"]').forEach((menu) => this.tryMenu(menu));
       }).observe(document.body, { childList: true, subtree: true });
     }
@@ -42443,23 +42635,65 @@ ${text}`;
       const hb = this.app.store.settings.headerButtons;
       const info = await this.app.bridge.call("messageInfo", { id }, 1500).catch(() => null);
       if (!list.isConnected || list.querySelector("[data-ww-menu]")) return;
-      const audio = info ? info.type === "ptt" || info.type === "audio" : looksLikeAudio(row);
-      const hasText = info ? !!info.text.trim() : !audio;
       const items = [];
-      if (hb.transcribe && audio) items.push(this.item(list, t("aiTranscribe"), "mic", () => this.app.ai.transcribe(id), row));
-      if (hb.translate && hasText)
+      const revoked = info?.type === "revoked" || isRevokedRow(row);
+      const saved = this.savedFor(row, id, revoked);
+      if (saved || revoked) {
         items.push(
-          this.item(list, t("aiTranslate"), "translate", async () => {
-            const txt = info?.text || (await this.app.bridge.call("messageInfo", { id }))?.text || "";
-            if (!txt.trim()) throw new Error(t("empty"));
-            return this.app.ai.translate(txt);
-          }, row)
+          this.item(list, t("restoreHere"), "restore", () => {
+            if (!saved) {
+              toast(this.app.store.settings.antiDelete.enabled ? t("restoreNotSaved") : t("restoreNeedsAntiDelete"));
+              return;
+            }
+            restoredIds.add(saved.id);
+            if (!injectRestored(saved, row)) toast(t("restoredNoneVisible"));
+          })
         );
+      } else {
+        const audio = info ? info.type === "ptt" || info.type === "audio" : looksLikeAudio(row);
+        const hasText = info ? !!info.text.trim() : !audio;
+        const ai = (run) => async () => {
+          toast(t("aiWorking"));
+          try {
+            const text = await run();
+            const target = row.isConnected ? row : document.querySelector(`#main [data-id="${CSS.escape(id)}"]`);
+            if (target) showAiResult(target, text);
+          } catch (err) {
+            toast(`${t("error")}: ${err instanceof Error ? err.message : err}`, "error");
+          }
+        };
+        if (hb.transcribe && audio) items.push(this.item(list, t("aiTranscribe"), "mic", ai(() => this.app.ai.transcribe(id))));
+        if (hb.translate && hasText)
+          items.push(
+            this.item(list, t("aiTranslate"), "translate", ai(async () => {
+              const txt = info?.text || (await this.app.bridge.call("messageInfo", { id }))?.text || "";
+              if (!txt.trim()) throw new Error(t("empty"));
+              return this.app.ai.translate(txt);
+            }))
+          );
+      }
       if (!items.length) return;
       const after = list.children[1] ?? null;
       for (const it of items) list.insertBefore(it, after);
     }
-    item(list, label, ic, run, row) {
+    /**
+     * Mensagem guardada que corresponde a este balão: pelo código (data-id) e, se não bater — o balão
+     * apagado pode ganhar outro código —, pela conversa aberta + horário de envio mostrado no balão.
+     */
+    savedFor(row, id, revoked) {
+      const all = this.app.store.data.deleted;
+      const byId = all.find((d) => d.id === id || msgKey(d.id) === id);
+      if (byId || !revoked) return byId;
+      const chat = this.app.activeChatId;
+      const shown = rowTime(row);
+      if (!shown) return void 0;
+      const here = all.filter((d) => !chat || d.chatId === chat).filter((d) => clockForms(d.t).includes(shown));
+      if (here.length <= 1) return here[0];
+      const same = revokedRows().filter((r) => rowTime(r) === shown);
+      const pos = Math.max(0, same.indexOf(row));
+      return [...here].sort((a, b) => a.t - b.t)[Math.min(pos, here.length - 1)];
+    }
+    item(list, label, ic, onPick) {
       const model = [...list.children].find((k) => k.querySelector('[role="menuitem"], svg')) ?? list.children[0];
       const el = model.cloneNode(true);
       el.setAttribute("data-ww-menu", "");
@@ -42479,33 +42713,40 @@ ${text}`;
         const mine = icon(ic, size).firstElementChild;
         if (mine) svg.replaceWith(mine);
       }
-      const key = row.getAttribute("data-id") ?? "";
       el.addEventListener(
         "click",
-        async (e) => {
+        (e) => {
           e.preventDefault();
           e.stopPropagation();
           document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", keyCode: 27, bubbles: true }));
-          toast(t("aiWorking"));
-          try {
-            const text = await run();
-            const target = row.isConnected ? row : document.querySelector(`#main [data-id="${CSS.escape(key)}"]`);
-            if (target) showAiResult(target, text);
-          } catch (err) {
-            toast(`${t("error")}: ${err instanceof Error ? err.message : err}`, "error");
-          }
+          void onPick();
         },
         true
       );
       return el;
     }
   };
+  function rowAtY(y) {
+    let best = null;
+    let bestH = Infinity;
+    for (const row of document.querySelectorAll("#main [data-id]")) {
+      const r = row.getBoundingClientRect();
+      if (r.height < 1 || y < r.top || y > r.bottom) continue;
+      if (r.height < bestH) {
+        best = row;
+        bestH = r.height;
+      }
+    }
+    return best;
+  }
   function findMenuList(root2) {
     const item = root2.querySelector('[role="menuitem"]');
     if (item) {
+      const total = root2.querySelectorAll('[role="menuitem"]').length;
       for (let a = item.parentElement; a && a !== root2.parentElement; a = a.parentElement) {
+        if (a.children.length === 1 && a !== root2) continue;
         const withItem = [...a.children].filter((k) => k.matches('[role="menuitem"]') || k.querySelector('[role="menuitem"]'));
-        if (withItem.length >= 4) return a;
+        if (withItem.length >= Math.min(total, 4)) return a;
       }
     }
     const cands = [root2, ...root2.querySelectorAll("ul, ol, div")];

@@ -352,6 +352,8 @@ export const tr: Partial<Record<I18nKey, string>> = {
   hb_restoreDeleted: 'Sohbette silinen mesajları geri yükle',
   hbRestoreDeleted: 'Bu sohbette silinen mesajları geri yükle',
   restoredInChat: 'Bu sohbette {n} silinen mesaj geri yüklendi.',
+  openImage: 'Resmi aç',
+  restoreNotSaved: 'Bu mesaj silinmeden önce kaydedilmedi, bu yüzden geri yüklenemez. Yalnızca gelen mesajları kaydetme açıkken gelenler geri getirilebilir.',
   restoredNoneVisible: 'Kaydedilen mesajların hiçbiri şu anda görünmüyor. Sohbeti onlara kaydırın veya listeden birine tıklayın.',
   noDeletedInChat: 'Bu sohbet için saklanan silinmiş mesaj yok.',
   restoredLabel: 'Gönderen sildi · geri yüklendi',

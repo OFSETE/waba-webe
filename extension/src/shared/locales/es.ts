@@ -352,6 +352,8 @@ export const es: Partial<Record<I18nKey, string>> = {
   hb_restoreDeleted: 'Restaurar mensajes eliminados en el chat',
   hbRestoreDeleted: 'Restaurar mensajes eliminados en este chat',
   restoredInChat: '{n} mensaje(s) eliminado(s) restaurado(s) en este chat.',
+  openImage: 'Abrir imagen',
+  restoreNotSaved: 'Este mensaje no se guardó antes de eliminarse, así que no se puede restaurar. Solo vuelve lo que llegue con "Guardar mensajes recibidos" activado.',
   restoredNoneVisible: 'Ninguno de los mensajes guardados está visible ahora. Desplázate hasta ellos o haz clic en uno de la lista.',
   noDeletedInChat: 'No hay mensajes eliminados guardados en este chat.',
   restoredLabel: 'Eliminado por el remitente · restaurado',

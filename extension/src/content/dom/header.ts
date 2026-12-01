@@ -23,6 +23,8 @@ function fmtTime(sec: number): string {
 }
 
 const RESTORED_ATTR = 'data-ww-restored';
+/** Mensagens restauradas pelo menu da própria mensagem (reaplicadas pelo HeaderButtons ao rolar). */
+const restoredIds = new Set<string>();
 
 /** Código único da mensagem: "false_5588...@c.us_3EB0ABC" → "3EB0ABC" (em grupo vem o autor depois). */
 function msgKey(id: string): string {
@@ -40,8 +42,20 @@ function clockForms(sec: number): string[] {
 }
 
 /** Balões "Mensagem apagada" na conversa aberta que ainda não receberam conteúdo restaurado. */
+const REVOKED_TEXT = /mensagem apagada|mensagem foi apagada|apagou esta mensagem|message was deleted|deleted this message|mensaje eliminado|se eliminó este mensaje/i;
+
+/** Balão "Mensagem apagada" (o ícone muda de nome entre versões; o texto do aviso ajuda). */
+function isRevokedRow(row: HTMLElement): boolean {
+  if (row.querySelector('[data-icon*="recalled"]')) return true;
+  const txt = (row.textContent ?? '').replace(/\s+/g, ' ').trim();
+  return txt.length < 80 && REVOKED_TEXT.test(txt);
+}
+
 function revokedRows(): HTMLElement[] {
   const out: HTMLElement[] = [];
+  document.querySelectorAll<HTMLElement>('#main [data-id]').forEach((row) => {
+    if (isRevokedRow(row) && !out.includes(row)) out.push(row);
+  });
   document.querySelectorAll<HTMLElement>('#main [data-icon="recalled"], #main [data-icon*="recalled"]').forEach((icon) => {
     const row =
       icon.closest<HTMLElement>('[data-id]') ??
@@ -87,15 +101,25 @@ function rowOf(m: DeletedMsg): HTMLElement | null {
 }
 
 /** Mostra o conteúdo guardado dentro do balão da mensagem apagada. Devolve false se ela não está na tela. */
-function injectRestored(m: DeletedMsg): boolean {
-  const row = rowOf(m);
+function injectRestored(m: DeletedMsg, known?: HTMLElement): boolean {
+  const row = known?.isConnected ? known : rowOf(m);
   if (!row) return false;
   row.setAttribute(RESTORED_ATTR, m.id);
   if (row.querySelector(`.${RESTORED_CLASS}`)) return true;
-  const bubble = row.querySelector('.message-in, .message-out') ?? row.querySelector('[class*="message-"]') ?? row;
+  const bubble = row.querySelector('.message-in, .message-out') ?? row;
+  const area = bubble.getBoundingClientRect();
+  const r = contentRect(row);
+  const outgoing = r.left + r.width / 2 > area.left + area.width / 2;
   const box = document.createElement('div');
   box.className = RESTORED_CLASS;
-  box.style.cssText = 'margin:6px 8px 8px;padding:6px 10px;border-left:3px solid #00a884;border-radius:6px;background:rgba(0,168,132,.08);font-size:13.5px;line-height:1.4;white-space:pre-wrap;word-break:break-word;max-width:320px';
+  box.style.cssText = 'margin-top:4px;margin-bottom:8px;padding:6px 10px;border-left:3px solid #00a884;border-radius:6px;background:rgba(0,168,132,.10);font-size:13.5px;line-height:1.4;white-space:pre-wrap;word-break:break-word;width:fit-content;max-width:min(360px,70%);box-sizing:border-box';
+  // alinhado com o balão apagado: à esquerda se recebida, à direita se enviada
+  if (outgoing) {
+    box.style.marginLeft = 'auto';
+    box.style.marginRight = `${Math.max(8, Math.round(area.right - r.right))}px`;
+  } else {
+    box.style.marginLeft = `${Math.max(8, Math.round(r.left - area.left))}px`;
+  }
   const label = document.createElement('div');
   label.style.cssText = 'font-size:11px;font-weight:600;color:#00a884;margin-bottom:3px';
   label.textContent = `↺ ${t('restoredLabel')}`;
@@ -112,7 +136,13 @@ function injectRestored(m: DeletedMsg): boolean {
   if (url && (mime.startsWith('image/') || m.type === 'image' || m.type === 'sticker')) {
     const img = document.createElement('img');
     img.src = url;
-    img.style.cssText = mediaStyle;
+    img.style.cssText = `${mediaStyle};cursor:zoom-in`;
+    img.title = t('openImage');
+    img.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      openImageViewer(url, m.filename || `${m.type}-${m.id.slice(-8)}`);
+    });
     box.append(img);
   } else if (url && (mime.startsWith('video/') || m.type === 'video')) {
     const v = document.createElement('video');
@@ -121,11 +151,7 @@ function injectRestored(m: DeletedMsg): boolean {
     v.style.cssText = mediaStyle;
     box.append(v);
   } else if (url && (mime.startsWith('audio/') || m.type === 'audio' || m.type === 'ptt')) {
-    const a = document.createElement('audio');
-    a.src = url;
-    a.controls = true;
-    a.style.cssText = 'display:block;margin-top:4px;max-width:100%';
-    box.append(a);
+    box.append(audioPlayer(url));
   } else if (url) {
     const a = document.createElement('a');
     a.href = url;
@@ -149,6 +175,166 @@ function injectRestored(m: DeletedMsg): boolean {
   }
   bubble.appendChild(box);
   return true;
+}
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function svgIcon(d: string): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('width', '22');
+  svg.setAttribute('height', '22');
+  const path = document.createElementNS(SVG_NS, 'path');
+  path.setAttribute('d', d);
+  path.setAttribute('fill', 'currentColor');
+  svg.append(path);
+  return svg;
+}
+
+const PLAY_D = 'M8 5.5v13l10.5-6.5z';
+const PAUSE_D = 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z';
+const SPEEDS = [1, 1.5, 2];
+
+function fmtClock(sec: number): string {
+  if (!Number.isFinite(sec) || sec < 0) sec = 0;
+  const s = Math.floor(sec);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+/**
+ * Player de áudio no jeito do WhatsApp: play/pausa, barra para arrastar, tempo e o botão de
+ * velocidade que alterna 1× → 1,5× → 2× a cada clique. Sem controle de volume.
+ */
+function audioPlayer(url: string): HTMLElement {
+  const audio = document.createElement('audio');
+  audio.src = url;
+  audio.preload = 'metadata';
+
+  const wrap = document.createElement('div');
+  wrap.style.cssText = 'display:flex;align-items:center;gap:10px;margin-top:4px;min-width:240px;max-width:340px;color:inherit';
+
+  const play = document.createElement('button');
+  play.type = 'button';
+  play.style.cssText = 'flex:none;width:34px;height:34px;border:0;border-radius:50%;background:transparent;color:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0';
+  play.append(svgIcon(PLAY_D));
+
+  const mid = document.createElement('div');
+  mid.style.cssText = 'flex:1;display:flex;flex-direction:column;gap:3px;min-width:0';
+  const bar = document.createElement('input');
+  bar.type = 'range';
+  bar.min = '0';
+  bar.max = '1000';
+  bar.value = '0';
+  bar.style.cssText = 'width:100%;margin:0;accent-color:#00a884;cursor:pointer';
+  const time = document.createElement('div');
+  time.style.cssText = 'font-size:11px;opacity:.75';
+  time.textContent = '0:00';
+  mid.append(bar, time);
+
+  const speed = document.createElement('button');
+  speed.type = 'button';
+  speed.textContent = '1×';
+  speed.title = 'Velocidade';
+  speed.style.cssText = 'flex:none;min-width:40px;height:24px;border:0;border-radius:99px;background:rgba(127,127,127,.28);color:inherit;font:700 12px system-ui;cursor:pointer;padding:0 8px';
+
+  let idx = 0;
+  let dragging = false;
+  const setIcon = () => play.replaceChildren(svgIcon(audio.paused ? PLAY_D : PAUSE_D));
+  const showTime = () => {
+    const d = audio.duration;
+    time.textContent = audio.paused && audio.currentTime === 0 && Number.isFinite(d) ? fmtClock(d) : fmtClock(audio.currentTime);
+    if (!dragging && Number.isFinite(d) && d > 0) bar.value = String(Math.round((audio.currentTime / d) * 1000));
+  };
+
+  play.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (audio.paused) void audio.play();
+    else audio.pause();
+  });
+  speed.addEventListener('click', (e) => {
+    e.stopPropagation();
+    idx = (idx + 1) % SPEEDS.length;
+    audio.playbackRate = SPEEDS[idx];
+    speed.textContent = `${String(SPEEDS[idx]).replace('.', ',')}×`;
+  });
+  bar.addEventListener('input', () => {
+    dragging = true;
+    const d = audio.duration;
+    if (Number.isFinite(d)) time.textContent = fmtClock((Number(bar.value) / 1000) * d);
+  });
+  bar.addEventListener('change', () => {
+    const d = audio.duration;
+    if (Number.isFinite(d)) audio.currentTime = (Number(bar.value) / 1000) * d;
+    dragging = false;
+  });
+  bar.addEventListener('click', (e) => e.stopPropagation());
+  audio.addEventListener('play', setIcon);
+  audio.addEventListener('pause', setIcon);
+  audio.addEventListener('timeupdate', showTime);
+  audio.addEventListener('loadedmetadata', showTime);
+  audio.addEventListener('ended', () => {
+    audio.currentTime = 0;
+    setIcon();
+    showTime();
+  });
+  // a velocidade escolhida continua valendo ao tocar de novo
+  audio.addEventListener('play', () => (audio.playbackRate = SPEEDS[idx]));
+
+  wrap.append(play, mid, speed, audio);
+  return wrap;
+}
+
+/**
+ * Abre a imagem em tela cheia sobre o WhatsApp (o Firefox não deixa abrir data: numa aba nova).
+ * Fecha com clique fora, no X ou com Esc; tem botão para baixar.
+ */
+function openImageViewer(url: string, name: string): void {
+  document.getElementById('wabawebe-viewer')?.remove();
+  const overlay = document.createElement('div');
+  overlay.id = 'wabawebe-viewer';
+  overlay.style.cssText =
+    'position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;cursor:zoom-out';
+  const img = document.createElement('img');
+  img.src = url;
+  img.style.cssText = 'max-width:94vw;max-height:88vh;object-fit:contain;border-radius:6px;box-shadow:0 8px 40px rgba(0,0,0,.6);cursor:default';
+  img.addEventListener('click', (e) => e.stopPropagation());
+  const bar = document.createElement('div');
+  bar.style.cssText = 'position:absolute;top:14px;right:16px;display:flex;gap:10px';
+  const btn = (label: string, onClick: () => void) => {
+    const b = document.createElement('button');
+    b.textContent = label;
+    b.style.cssText = 'font:600 14px system-ui;color:#fff;background:rgba(255,255,255,.14);border:0;border-radius:99px;padding:8px 14px;cursor:pointer';
+    b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      onClick();
+    });
+    return b;
+  };
+  const close = () => {
+    overlay.remove();
+    document.removeEventListener('keydown', onKey, true);
+  };
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      close();
+    }
+  };
+  bar.append(
+    btn(`⬇ ${t('download')}`, () => {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }),
+    btn('✕', close),
+  );
+  overlay.append(img, bar);
+  overlay.addEventListener('click', close);
+  document.addEventListener('keydown', onKey, true);
+  document.body.appendChild(overlay);
 }
 
 export class HeaderButtons {
@@ -198,8 +384,9 @@ export class HeaderButtons {
   /** O WhatsApp recria as linhas ao rolar; recoloca o conteúdo restaurado nas que voltaram. */
   private reapply(): void {
     const id = this.chatId();
-    if (!id || !this.restoredChats.has(id) || !this.restoreOn()) return;
-    for (const m of [...this.deletedHere()].sort((a, b) => a.t - b.t)) injectRestored(m);
+    if (!id) return;
+    const whole = this.restoredChats.has(id) && this.restoreOn();
+    for (const m of [...this.deletedHere()].sort((a, b) => a.t - b.t)) if (whole || restoredIds.has(m.id)) injectRestored(m);
   }
 
   private restoreHere(e: MouseEvent): void {
@@ -548,7 +735,10 @@ export class MessageMenuItems {
 
   start(): void {
     const remember = (e: Event) => {
-      const row = (e.target as HTMLElement | null)?.closest?.('#main [data-id]') as HTMLElement | null;
+      const target = e.target as HTMLElement | null;
+      if (!target?.closest?.('#main')) return;
+      const me = e as MouseEvent;
+      const row = rowAtY(me.clientY) ?? (target.closest('#main [data-id]') as HTMLElement | null);
       if (row) {
         this.lastRow = row;
         this.lastAt = Date.now();
@@ -557,8 +747,8 @@ export class MessageMenuItems {
     for (const ev of ['pointerdown', 'mousedown', 'contextmenu']) document.addEventListener(ev, remember, true);
     new MutationObserver(() => {
       if (!this.lastRow || Date.now() - this.lastAt > 4000) return;
-      const hb = this.app.store.settings.headerButtons;
-      if (!hb.translate && !hb.transcribe) return;
+      const s = this.app.store.settings;
+      if (!s.headerButtons.translate && !s.headerButtons.transcribe && !s.antiDelete.enabled && !this.app.store.data.deleted.length) return;
       document.querySelectorAll<HTMLElement>('[role="menu"]').forEach((menu) => this.tryMenu(menu));
     }).observe(document.body, { childList: true, subtree: true });
   }
@@ -579,25 +769,70 @@ export class MessageMenuItems {
     const hb = this.app.store.settings.headerButtons;
     const info = await this.app.bridge.call<{ type: string; text: string } | null>('messageInfo', { id }, 1500).catch(() => null);
     if (!list.isConnected || list.querySelector('[data-ww-menu]')) return;
-    const audio = info ? info.type === 'ptt' || info.type === 'audio' : looksLikeAudio(row);
-    const hasText = info ? !!info.text.trim() : !audio;
     const items: HTMLElement[] = [];
-    if (hb.transcribe && audio) items.push(this.item(list, t('aiTranscribe'), 'mic', () => this.app.ai.transcribe(id), row));
-    if (hb.translate && hasText)
+    // mensagem apagada: "Restaurar" mostra o conteúdo guardado dentro do próprio balão
+    const revoked = info?.type === 'revoked' || isRevokedRow(row);
+    const saved = this.savedFor(row, id, revoked);
+    if (saved || revoked) {
       items.push(
-        this.item(list, t('aiTranslate'), 'translate', async () => {
-          const txt = info?.text || (await this.app.bridge.call<{ text: string } | null>('messageInfo', { id }))?.text || '';
-          if (!txt.trim()) throw new Error(t('empty'));
-          return this.app.ai.translate(txt);
-        }, row),
+        this.item(list, t('restoreHere'), 'restore', () => {
+          if (!saved) {
+            toast(this.app.store.settings.antiDelete.enabled ? t('restoreNotSaved') : t('restoreNeedsAntiDelete'));
+            return;
+          }
+          restoredIds.add(saved.id);
+          if (!injectRestored(saved, row)) toast(t('restoredNoneVisible'));
+        }),
       );
+    } else {
+      const audio = info ? info.type === 'ptt' || info.type === 'audio' : looksLikeAudio(row);
+      const hasText = info ? !!info.text.trim() : !audio;
+      const ai = (run: () => Promise<string>) => async () => {
+        toast(t('aiWorking'));
+        try {
+          const text = await run();
+          const target = row.isConnected ? row : document.querySelector<HTMLElement>(`#main [data-id="${CSS.escape(id)}"]`);
+          if (target) showAiResult(target, text);
+        } catch (err) {
+          toast(`${t('error')}: ${err instanceof Error ? err.message : err}`, 'error');
+        }
+      };
+      if (hb.transcribe && audio) items.push(this.item(list, t('aiTranscribe'), 'mic', ai(() => this.app.ai.transcribe(id))));
+      if (hb.translate && hasText)
+        items.push(
+          this.item(list, t('aiTranslate'), 'translate', ai(async () => {
+            const txt = info?.text || (await this.app.bridge.call<{ text: string } | null>('messageInfo', { id }))?.text || '';
+            if (!txt.trim()) throw new Error(t('empty'));
+            return this.app.ai.translate(txt);
+          })),
+        );
+    }
     if (!items.length) return;
-    // logo depois do primeiro item (Responder)
+    // logo depois do primeiro item (ex.: Responder); num menu com um item só, depois dele
     const after = list.children[1] ?? null;
     for (const it of items) list.insertBefore(it, after);
   }
 
-  private item(list: HTMLElement, label: string, ic: IconName, run: () => Promise<string>, row: HTMLElement): HTMLElement {
+  /**
+   * Mensagem guardada que corresponde a este balão: pelo código (data-id) e, se não bater — o balão
+   * apagado pode ganhar outro código —, pela conversa aberta + horário de envio mostrado no balão.
+   */
+  private savedFor(row: HTMLElement, id: string, revoked: boolean): DeletedMsg | undefined {
+    const all = this.app.store.data.deleted;
+    const byId = all.find((d) => d.id === id || msgKey(d.id) === id);
+    if (byId || !revoked) return byId;
+    const chat = this.app.activeChatId;
+    const shown = rowTime(row);
+    if (!shown) return undefined;
+    const here = all.filter((d) => !chat || d.chatId === chat).filter((d) => clockForms(d.t).includes(shown));
+    if (here.length <= 1) return here[0];
+    // mais de uma no mesmo minuto: a mesma posição entre os balões apagados com esse horário
+    const same = revokedRows().filter((r) => rowTime(r) === shown);
+    const pos = Math.max(0, same.indexOf(row));
+    return [...here].sort((a, b) => a.t - b.t)[Math.min(pos, here.length - 1)];
+  }
+
+  private item(list: HTMLElement, label: string, ic: IconName, onPick: () => void | Promise<void>): HTMLElement {
     const model = ([...list.children] as HTMLElement[]).find((k) => k.querySelector('[role="menuitem"], svg')) ?? (list.children[0] as HTMLElement);
     const el = model.cloneNode(true) as HTMLElement;
     el.setAttribute('data-ww-menu', '');
@@ -620,27 +855,38 @@ export class MessageMenuItems {
       const mine = icon(ic, size).firstElementChild;
       if (mine) svg.replaceWith(mine);
     }
-    const key = row.getAttribute('data-id') ?? '';
     el.addEventListener(
       'click',
-      async (e) => {
+      (e) => {
         e.preventDefault();
         e.stopPropagation();
         // fecha o menu do WhatsApp
         document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true }));
-        toast(t('aiWorking'));
-        try {
-          const text = await run();
-          const target = row.isConnected ? row : document.querySelector<HTMLElement>(`#main [data-id="${CSS.escape(key)}"]`);
-          if (target) showAiResult(target, text);
-        } catch (err) {
-          toast(`${t('error')}: ${err instanceof Error ? err.message : err}`, 'error');
-        }
+        void onPick();
       },
       true,
     );
     return el;
   }
+}
+
+/**
+ * Mensagem na altura do clique. Com mensagens seguidas da mesma pessoa, subir pela estrutura a
+ * partir do elemento clicado (closest) pode cair na vizinha; a posição na tela não engana.
+ * Entre as que cobrem essa altura, fica a menor (a mais interna).
+ */
+function rowAtY(y: number): HTMLElement | null {
+  let best: HTMLElement | null = null;
+  let bestH = Infinity;
+  for (const row of document.querySelectorAll<HTMLElement>('#main [data-id]')) {
+    const r = row.getBoundingClientRect();
+    if (r.height < 1 || y < r.top || y > r.bottom) continue;
+    if (r.height < bestH) {
+      best = row;
+      bestH = r.height;
+    }
+  }
+  return best;
 }
 
 /**
@@ -650,9 +896,12 @@ export class MessageMenuItems {
 function findMenuList(root: HTMLElement): HTMLElement | null {
   const item = root.querySelector<HTMLElement>('[role="menuitem"]');
   if (item) {
+    const total = root.querySelectorAll('[role="menuitem"]').length;
     for (let a = item.parentElement; a && a !== root.parentElement; a = a.parentElement) {
+      // pula os invólucros de um filho só (div > button[role=menuitem])
+      if (a.children.length === 1 && a !== root) continue;
       const withItem = [...a.children].filter((k) => k.matches('[role="menuitem"]') || k.querySelector('[role="menuitem"]'));
-      if (withItem.length >= 4) return a;
+      if (withItem.length >= Math.min(total, 4)) return a;
     }
   }
   const cands = [root, ...root.querySelectorAll<HTMLElement>('ul, ol, div')];

@@ -154,6 +154,29 @@ export class LocalPins {
  * Botão de baixar status: quando o visualizador de status está aberto (uma mídia grande fora da lista
  * de conversas e da conversa aberta), aparece um botão que baixa a foto ou o vídeo.
  */
+/**
+ * Visualizador de foto/vídeo de uma conversa (não de status): tem Favoritar, Fixar e zoom, que o
+ * status não tem. Os ícones do WhatsApp trazem um <title> ("ic-grade", "ic-push-pin", "ic-zoom-in")
+ * e os botões costumam ter aria-label.
+ */
+function isChatMediaViewer(): boolean {
+  for (const title of document.querySelectorAll('svg title')) {
+    const name = (title.textContent ?? '').trim();
+    if (!/^ic-(grade|star|push-pin|keep|zoom)/i.test(name)) continue;
+    const svg = title.closest('svg');
+    if (!svg || svg.closest('#main, #side, #pane-side, #wabawebe-root, [role="menu"]')) continue;
+    const r = svg.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) return true;
+  }
+  for (const b of document.querySelectorAll<HTMLElement>('[aria-label]')) {
+    if (b.closest('#main, #side, #pane-side, #wabawebe-root, [role="menu"]')) continue;
+    if (!/^(favoritar|fixar|ampliar|reduzir|zoom|star|pin|destacar)/i.test(b.getAttribute('aria-label') ?? '')) continue;
+    const r = b.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) return true;
+  }
+  return false;
+}
+
 export class StatusDownloader {
   private host: HTMLElement;
   private timer: ReturnType<typeof setInterval> | null = null;
@@ -182,6 +205,8 @@ export class StatusDownloader {
       return r.width > 240 && r.height > 240 && src && !src.startsWith('data:image/svg');
     });
     this.media = candidates.sort((a, b) => b.getBoundingClientRect().width * b.getBoundingClientRect().height - a.getBoundingClientRect().width * a.getBoundingClientRect().height)[0] ?? null;
+    // foto/vídeo aberto de uma conversa usa um visualizador parecido; só vale no status
+    if (this.media && isChatMediaViewer()) this.media = null;
     this.host.style.display = this.media ? 'block' : 'none';
   }
 
