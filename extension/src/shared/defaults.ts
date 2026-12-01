@@ -43,6 +43,8 @@ export function defaultSettings(): Settings {
       aiSuggest: false,
       translate: false,
       transcribe: false,
+      // só aparece com a chave do Gemini configurada, então pode começar ligado
+      aiRewrite: true,
       downloadStatus: false,
       runAutomation: false,
       newChat: false,

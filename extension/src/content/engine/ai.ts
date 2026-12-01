@@ -1,6 +1,6 @@
 // Cliente de IA do content script: monta os pedidos e pede ao background para falar com o Gemini.
 
-import { GEMINI_ORIGIN, isModelBusy, isModelUnavailable, pickFallbackModel, buildReplyRequest, buildTranscribeRequest, buildTranslateRequest, type ChatTurn, type GeminiRequest, AI_HISTORY_MESSAGES } from '../../shared/ai';
+import { GEMINI_ORIGIN, isModelBusy, isModelUnavailable, pickFallbackModel, buildReplyRequest, buildTranscribeRequest, buildTranslateRequest, buildRewriteRequest, type RewriteStyle, type ChatTurn, type GeminiRequest, AI_HISTORY_MESSAGES } from '../../shared/ai';
 import { MSG_AI_GENERATE, MSG_AI_MODELS, MSG_HAS_PERMISSION, MSG_REQUEST_PERMISSION } from '../../shared/protocol';
 import { t } from '../../shared/i18n';
 import type { App } from '../app';
@@ -79,6 +79,12 @@ export class AiClient {
 
   translate(text: string): Promise<string> {
     return this.generate(buildTranslateRequest(text, this.app.store.settings.ai.translateTo));
+  }
+
+  async rewrite(text: string, style: RewriteStyle): Promise<string> {
+    const out = await this.generate(buildRewriteRequest(text, style, this.app.store.settings.ai));
+    // o modelo às vezes devolve entre aspas
+    return out.trim().replace(/^["“](.*)["”]$/s, '$1');
   }
 
   async transcribe(msgId: string): Promise<string> {

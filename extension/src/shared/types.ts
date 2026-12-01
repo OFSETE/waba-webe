@@ -37,6 +37,8 @@ export interface HeaderButtons {
   translate: boolean;
   /** Botão "Transcrever" nos áudios (IA) */
   transcribe: boolean;
+  /** Botão de IA no fim do campo de mensagem para reescrever o texto */
+  aiRewrite: boolean;
   /** Botão de baixar status no visualizador de status */
   downloadStatus: boolean;
   /** Botão "Executar automação" na conversa aberta */

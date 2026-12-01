@@ -117,6 +117,30 @@ export function buildTranslateRequest(text: string, target: string): GeminiReque
   };
 }
 
+export type RewriteStyle = 'improve' | 'fix' | 'formal' | 'friendly' | 'short';
+
+const REWRITE_GOALS: Record<RewriteStyle, string> = {
+  improve: 'Melhore a escrita: deixe o texto mais claro e natural, corrigindo erros, sem mudar o sentido.',
+  fix: 'Corrija apenas ortografia, acentuação, pontuação e gramática. Não mude palavras que já estão certas.',
+  formal: 'Reescreva num tom mais formal e profissional, mantendo o sentido.',
+  friendly: 'Reescreva num tom mais simpático e próximo, mantendo o sentido.',
+  short: 'Reescreva de forma mais curta e direta, mantendo as informações importantes.',
+};
+
+/** Reescrita do que o usuário digitou no campo de mensagem, antes de enviar. */
+export function buildRewriteRequest(text: string, style: RewriteStyle, ai: Pick<AiSettings, 'instructions'>): GeminiRequest {
+  const system = [
+    'Você reescreve mensagens de WhatsApp que o próprio usuário vai enviar.',
+    REWRITE_GOALS[style] ?? REWRITE_GOALS.improve,
+    'Mantenha o idioma original, emojis e quebras de linha. Não responda à mensagem nem acrescente informações.',
+    'Responda somente com o texto reescrito, sem aspas e sem comentários.',
+    ai.instructions.trim() ? `Contexto de quem escreve (use só para o tom):\n${ai.instructions.trim()}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+  return { systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text }] }], generationConfig: { temperature: style === 'fix' ? 0.1 : 0.5, maxOutputTokens: 2048 } };
+}
+
 /** Transcrição de áudio: o arquivo vai junto, em base64 (dataUrl "data:audio/ogg;base64,..."). */
 export function buildTranscribeRequest(dataUrl: string): GeminiRequest {
   const m = /^data:([^;,]+)(?:;[^,]*)?;base64,(.*)$/s.exec(dataUrl);

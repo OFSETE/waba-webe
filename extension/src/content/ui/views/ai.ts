@@ -90,6 +90,7 @@ export const aiView: View = {
       h('div', { class: 'card', style: 'margin-top:10px' },
         toggle(t('hb_aiSuggest'), hb.aiSuggest, (v) => app.store.update('settings', (s) => void (s.headerButtons.aiSuggest = v))),
         toggle(t('hb_translate'), hb.translate, (v) => app.store.update('settings', (s) => void (s.headerButtons.translate = v))),
+        toggle(t('hb_aiRewrite'), hb.aiRewrite, (v) => app.store.update('settings', (s) => void (s.headerButtons.aiRewrite = v))),
         toggle(t('hb_transcribe'), hb.transcribe, (v) => app.store.update('settings', (s) => void (s.headerButtons.transcribe = v))),
         h('div', { class: 'hint' }, t('aiReplyHint'), ' → ', t('navAutomations')),
       ),

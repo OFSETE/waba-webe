@@ -12,62 +12,6 @@
   var MSG_AI_GENERATE = "WW_AI_GENERATE";
   var MSG_AI_MODELS = "WW_AI_MODELS";
 
-  // src/content/bridge.ts
-  var PageBridge = class {
-    pending = /* @__PURE__ */ new Map();
-    listeners = /* @__PURE__ */ new Map();
-    seq = 0;
-    ready = false;
-    constructor() {
-      document.addEventListener(EV_RES, (e) => {
-        let res;
-        try {
-          res = JSON.parse(String(e.detail));
-        } catch {
-          return;
-        }
-        const p = this.pending.get(res.id);
-        if (!p) return;
-        clearTimeout(p.timer);
-        this.pending.delete(res.id);
-        if (res.ok) p.resolve(res.result);
-        else p.reject(new Error(res.error || "error"));
-      });
-      document.addEventListener(EV_EVT, (e) => {
-        let ev;
-        try {
-          ev = JSON.parse(String(e.detail));
-        } catch {
-          return;
-        }
-        if (ev.event === "ready") this.ready = true;
-        this.listeners.get(ev.event)?.forEach((cb) => {
-          try {
-            cb(ev.data);
-          } catch (err) {
-            console.warn("[WABA WEBE]", ev.event, err);
-          }
-        });
-      });
-    }
-    call(method, params, timeoutMs = 6e4) {
-      const id = `r${Date.now().toString(36)}${(this.seq++).toString(36)}`;
-      return new Promise((resolve, reject) => {
-        const timer = setTimeout(() => {
-          this.pending.delete(id);
-          reject(new Error("timeout"));
-        }, timeoutMs);
-        this.pending.set(id, { resolve, reject, timer });
-        document.dispatchEvent(new CustomEvent(EV_REQ, { detail: JSON.stringify({ id, method, params }) }));
-      });
-    }
-    on(event, cb) {
-      if (!this.listeners.has(event)) this.listeners.set(event, /* @__PURE__ */ new Set());
-      this.listeners.get(event).add(cb);
-      return () => this.listeners.get(event)?.delete(cb);
-    }
-  };
-
   // src/shared/locales/es.ts
   var es = {
     appName: "WABA WEBE",
@@ -393,6 +337,17 @@
     hb_aiSuggest: "Sugerir una respuesta con IA",
     hb_translate: "Botón de traducir en los mensajes (IA)",
     hb_transcribe: "Botón de transcribir en las notas de voz (IA)",
+    hb_aiRewrite: "Botón de IA en el cuadro de mensaje (reescribir)",
+    extReloaded: "La extensión se actualizó. Recarga la página de WhatsApp (F5) para continuar.",
+    aiRewrite: "Reescribir con IA",
+    aiRewriteImprove: "Mejorar la redacción",
+    aiRewriteFix: "Corregir ortografía",
+    aiRewriteFormal: "Más formal",
+    aiRewriteFriendly: "Más amable",
+    aiRewriteShort: "Más corto",
+    aiRewriteUndo: "Deshacer reescritura",
+    aiRewriteEmpty: "Escribe un mensaje para reescribir.",
+    aiRewriteDone: "Texto reescrito. Revísalo antes de enviar.",
     hbLike: "Enviar 👍",
     hbChatInfo: "Información del chat",
     chatInfoCountry: "País",
@@ -940,6 +895,17 @@
     hb_aiSuggest: "اقتراح رد بالذكاء الاصطناعي",
     hb_translate: "زر الترجمة على الرسائل (ذكاء اصطناعي)",
     hb_transcribe: "زر التفريغ النصي على الرسائل الصوتية (ذكاء اصطناعي)",
+    hb_aiRewrite: "زر الذكاء الاصطناعي في مربع الرسالة (إعادة الصياغة)",
+    extReloaded: "تم تحديث الإضافة. أعد تحميل صفحة واتساب (F5) للمتابعة.",
+    aiRewrite: "إعادة الصياغة بالذكاء الاصطناعي",
+    aiRewriteImprove: "تحسين الكتابة",
+    aiRewriteFix: "تصحيح الإملاء",
+    aiRewriteFormal: "أكثر رسمية",
+    aiRewriteFriendly: "أكثر ودًا",
+    aiRewriteShort: "أقصر",
+    aiRewriteUndo: "تراجع عن إعادة الصياغة",
+    aiRewriteEmpty: "اكتب رسالة لإعادة صياغتها.",
+    aiRewriteDone: "تمت إعادة الصياغة. راجعها قبل الإرسال.",
     hbLike: "إرسال 👍",
     hbChatInfo: "معلومات المحادثة",
     chatInfoCountry: "الدولة",
@@ -1487,6 +1453,17 @@
     hb_aiSuggest: "Предложить ответ с помощью ИИ",
     hb_translate: "Кнопка перевода в сообщениях (ИИ)",
     hb_transcribe: "Кнопка расшифровки голосовых (ИИ)",
+    hb_aiRewrite: "Кнопка ИИ в поле сообщения (переписать)",
+    extReloaded: "Расширение обновлено. Перезагрузите страницу WhatsApp (F5), чтобы продолжить.",
+    aiRewrite: "Переписать с ИИ",
+    aiRewriteImprove: "Улучшить текст",
+    aiRewriteFix: "Исправить орфографию",
+    aiRewriteFormal: "Более официально",
+    aiRewriteFriendly: "Более дружелюбно",
+    aiRewriteShort: "Короче",
+    aiRewriteUndo: "Отменить переписывание",
+    aiRewriteEmpty: "Введите сообщение, чтобы переписать его.",
+    aiRewriteDone: "Текст переписан. Проверьте перед отправкой.",
     hbLike: "Отправить 👍",
     hbChatInfo: "Информация о чате",
     chatInfoCountry: "Страна",
@@ -2034,6 +2011,17 @@
     hb_aiSuggest: "YZ ile yanıt öner",
     hb_translate: "Mesajlarda çeviri düğmesi (YZ)",
     hb_transcribe: "Sesli mesajlarda yazıya dökme düğmesi (YZ)",
+    hb_aiRewrite: "Mesaj kutusunda YZ düğmesi (yeniden yaz)",
+    extReloaded: "Uzantı güncellendi. Devam etmek için WhatsApp sayfasını yenileyin (F5).",
+    aiRewrite: "YZ ile yeniden yaz",
+    aiRewriteImprove: "Yazımı iyileştir",
+    aiRewriteFix: "Yazım hatalarını düzelt",
+    aiRewriteFormal: "Daha resmi",
+    aiRewriteFriendly: "Daha samimi",
+    aiRewriteShort: "Daha kısa",
+    aiRewriteUndo: "Yeniden yazmayı geri al",
+    aiRewriteEmpty: "Yeniden yazmak için bir mesaj yazın.",
+    aiRewriteDone: "Metin yeniden yazıldı. Göndermeden önce kontrol edin.",
     hbLike: "👍 gönder",
     hbChatInfo: "Sohbet bilgisi",
     chatInfoCountry: "Ülke",
@@ -2590,6 +2578,17 @@
     hb_aiSuggest: "Sugerir resposta com IA",
     hb_translate: "Botão Traduzir nas mensagens (IA)",
     hb_transcribe: "Botão Transcrever nos áudios (IA)",
+    hb_aiRewrite: "Botão de IA no campo de mensagem (reescrever)",
+    extReloaded: "A extensão foi atualizada. Recarregue a página do WhatsApp (F5) para continuar.",
+    aiRewrite: "Reescrever com IA",
+    aiRewriteImprove: "Melhorar a escrita",
+    aiRewriteFix: "Corrigir ortografia",
+    aiRewriteFormal: "Mais formal",
+    aiRewriteFriendly: "Mais simpático",
+    aiRewriteShort: "Mais curto",
+    aiRewriteUndo: "Desfazer reescrita",
+    aiRewriteEmpty: "Digite uma mensagem para reescrever.",
+    aiRewriteDone: "Texto reescrito. Confira antes de enviar.",
     hbLike: "Enviar 👍",
     hbChatInfo: "Informações da conversa",
     chatInfoCountry: "País",
@@ -3141,6 +3140,17 @@
     hb_aiSuggest: "Suggest a reply with AI",
     hb_translate: "Translate button on messages (AI)",
     hb_transcribe: "Transcribe button on voice notes (AI)",
+    hb_aiRewrite: "AI button in the message box (rewrite)",
+    extReloaded: "The extension was updated. Reload the WhatsApp page (F5) to continue.",
+    aiRewrite: "Rewrite with AI",
+    aiRewriteImprove: "Improve writing",
+    aiRewriteFix: "Fix spelling",
+    aiRewriteFormal: "More formal",
+    aiRewriteFriendly: "Friendlier",
+    aiRewriteShort: "Shorter",
+    aiRewriteUndo: "Undo rewrite",
+    aiRewriteEmpty: "Type a message to rewrite.",
+    aiRewriteDone: "Text rewritten. Check it before sending.",
     hbLike: "Send 👍",
     hbChatInfo: "Chat info",
     chatInfoCountry: "Country",
@@ -3390,6 +3400,62 @@
     return s;
   }
   var I18N_KEYS = Object.keys(pt);
+
+  // src/content/bridge.ts
+  var PageBridge = class {
+    pending = /* @__PURE__ */ new Map();
+    listeners = /* @__PURE__ */ new Map();
+    seq = 0;
+    ready = false;
+    constructor() {
+      document.addEventListener(EV_RES, (e) => {
+        let res;
+        try {
+          res = JSON.parse(String(e.detail));
+        } catch {
+          return;
+        }
+        const p = this.pending.get(res.id);
+        if (!p) return;
+        clearTimeout(p.timer);
+        this.pending.delete(res.id);
+        if (res.ok) p.resolve(res.result);
+        else p.reject(new Error(res.error || "error"));
+      });
+      document.addEventListener(EV_EVT, (e) => {
+        let ev;
+        try {
+          ev = JSON.parse(String(e.detail));
+        } catch {
+          return;
+        }
+        if (ev.event === "ready") this.ready = true;
+        this.listeners.get(ev.event)?.forEach((cb) => {
+          try {
+            cb(ev.data);
+          } catch (err) {
+            console.warn("[WABA WEBE]", ev.event, err);
+          }
+        });
+      });
+    }
+    call(method, params, timeoutMs = 6e4) {
+      const id = `r${Date.now().toString(36)}${(this.seq++).toString(36)}`;
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          this.pending.delete(id);
+          reject(new Error("timeout"));
+        }, timeoutMs);
+        this.pending.set(id, { resolve, reject, timer });
+        document.dispatchEvent(new CustomEvent(EV_REQ, { detail: JSON.stringify({ id, method, params }) }));
+      });
+    }
+    on(event, cb) {
+      if (!this.listeners.has(event)) this.listeners.set(event, /* @__PURE__ */ new Set());
+      this.listeners.get(event).add(cb);
+      return () => this.listeners.get(event)?.delete(cb);
+    }
+  };
 
   // src/shared/numbers.ts
   var COUNTRY_DIAL = {
@@ -4152,6 +4218,7 @@
     like: wrap('<path d="M7.5 10.5v9h-3v-9z"/><path d="M7.5 10.5 11 4.5a2 2 0 0 1 2.5 2.3L13 10h5a2 2 0 0 1 2 2.3l-1.1 5.5a2 2 0 0 1-2 1.7H7.5"/>'),
     info: wrap('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".7"/>'),
     translate: wrap('<path d="M4 5.5h8M8 3.5v2"/><path d="M10.5 5.5c-.6 3.6-3 6.6-6 8"/><path d="M6.5 8.5c1.2 2.2 3 3.8 5 4.8"/><path d="M13 20.5l4-9 4 9M14.5 17.5h5"/>'),
+    sparkle: wrap('<path d="M10 3.5l1.6 4.4 4.4 1.6-4.4 1.6L10 15.5l-1.6-4.4L4 9.5l4.4-1.6z"/><path d="M17.5 13.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>'),
     mic: wrap('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>'),
     bolt: wrap('<path d="M13 3 6 13.5h5L10 21l7.5-11H12.5z"/>')
   };
@@ -5276,6 +5343,24 @@ ${text}`;
       generationConfig: { temperature: 0.2, maxOutputTokens: 2048 }
     };
   }
+  var REWRITE_GOALS = {
+    improve: "Melhore a escrita: deixe o texto mais claro e natural, corrigindo erros, sem mudar o sentido.",
+    fix: "Corrija apenas ortografia, acentuação, pontuação e gramática. Não mude palavras que já estão certas.",
+    formal: "Reescreva num tom mais formal e profissional, mantendo o sentido.",
+    friendly: "Reescreva num tom mais simpático e próximo, mantendo o sentido.",
+    short: "Reescreva de forma mais curta e direta, mantendo as informações importantes."
+  };
+  function buildRewriteRequest(text, style, ai) {
+    const system = [
+      "Você reescreve mensagens de WhatsApp que o próprio usuário vai enviar.",
+      REWRITE_GOALS[style] ?? REWRITE_GOALS.improve,
+      "Mantenha o idioma original, emojis e quebras de linha. Não responda à mensagem nem acrescente informações.",
+      "Responda somente com o texto reescrito, sem aspas e sem comentários.",
+      ai.instructions.trim() ? `Contexto de quem escreve (use só para o tom):
+${ai.instructions.trim()}` : ""
+    ].filter(Boolean).join("\n\n");
+    return { systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text }] }], generationConfig: { temperature: style === "fix" ? 0.1 : 0.5, maxOutputTokens: 2048 } };
+  }
   function buildTranscribeRequest(dataUrl) {
     const m = /^data:([^;,]+)(?:;[^,]*)?;base64,(.*)$/s.exec(dataUrl);
     if (!m) throw new Error("bad_audio");
@@ -5337,6 +5422,8 @@ ${text}`;
         aiSuggest: false,
         translate: false,
         transcribe: false,
+        // só aparece com a chave do Gemini configurada, então pode começar ligado
+        aiRewrite: true,
         downloadStatus: false,
         runAutomation: false,
         newChat: false,
@@ -6361,6 +6448,10 @@ ${text}`;
     }
     translate(text) {
       return this.generate(buildTranslateRequest(text, this.app.store.settings.ai.translateTo));
+    }
+    async rewrite(text, style) {
+      const out = await this.generate(buildRewriteRequest(text, style, this.app.store.settings.ai));
+      return out.trim().replace(/^["“](.*)["”]$/s, "$1");
     }
     async transcribe(msgId) {
       const dataUrl = await this.app.bridge.call("downloadMediaByKey", { id: msgId }, 12e4);
@@ -41838,6 +41929,7 @@ ${text}`;
           { class: "card", style: "margin-top:10px" },
           toggle(t("hb_aiSuggest"), hb.aiSuggest, (v) => app.store.update("settings", (s) => void (s.headerButtons.aiSuggest = v))),
           toggle(t("hb_translate"), hb.translate, (v) => app.store.update("settings", (s) => void (s.headerButtons.translate = v))),
+          toggle(t("hb_aiRewrite"), hb.aiRewrite, (v) => app.store.update("settings", (s) => void (s.headerButtons.aiRewrite = v))),
           toggle(t("hb_transcribe"), hb.transcribe, (v) => app.store.update("settings", (s) => void (s.headerButtons.transcribe = v))),
           h("div", { class: "hint" }, t("aiReplyHint"), " → ", t("navAutomations"))
         ),
@@ -42855,6 +42947,150 @@ ${text}`;
       layout();
     }
   };
+  var REWRITE_STYLES = [
+    { style: "improve", label: "aiRewriteImprove" },
+    { style: "fix", label: "aiRewriteFix" },
+    { style: "formal", label: "aiRewriteFormal" },
+    { style: "friendly", label: "aiRewriteFriendly" },
+    { style: "short", label: "aiRewriteShort" }
+  ];
+  var AiRewriteButton = class {
+    constructor(app) {
+      this.app = app;
+    }
+    app;
+    btn = null;
+    resize = null;
+    timer = null;
+    busy = false;
+    /** Para desfazer: texto antes e depois da última reescrita. */
+    last = null;
+    start() {
+      new MutationObserver(() => this.schedule()).observe(document.getElementById("app") ?? document.body, { childList: true, subtree: true });
+      this.app.store.subscribe((f) => {
+        if (f === "settings" || f === "*") this.schedule();
+      });
+      this.schedule();
+    }
+    get enabled() {
+      return !!this.app.store.settings.headerButtons.aiRewrite && this.app.ai.configured;
+    }
+    composer() {
+      return document.querySelector('#main footer [contenteditable="true"]');
+    }
+    schedule() {
+      if (this.timer) return;
+      this.timer = setTimeout(() => {
+        this.timer = null;
+        this.ensure();
+      }, 300);
+    }
+    remove() {
+      const box = this.btn?.parentElement?.querySelector('[contenteditable="true"]');
+      if (box) box.style.paddingRight = "";
+      this.btn?.remove();
+      this.btn = null;
+      this.resize?.disconnect();
+      this.resize = null;
+    }
+    /**
+     * Mesma altura do ícone do WhatsApp logo à direita do campo (relógio/enviar): quando o texto
+     * ganha várias linhas, aqueles ícones descem junto com a última linha, e o nosso acompanha.
+     */
+    place() {
+      const b = this.btn;
+      const host = b?.parentElement;
+      const footer = host?.closest("footer");
+      if (!b || !host || !footer) return;
+      const hr = host.getBoundingClientRect();
+      let ref = null;
+      for (const el of footer.querySelectorAll('button, [role="button"]')) {
+        if (el === b || host.contains(el)) continue;
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height || r.left < hr.right - 4) continue;
+        if (!ref || r.left < ref.left) ref = r;
+      }
+      if (ref) {
+        b.style.top = `${Math.round(ref.top + ref.height / 2 - hr.top - 15)}px`;
+        b.style.bottom = "";
+      } else {
+        b.style.top = "";
+        b.style.bottom = "4px";
+      }
+    }
+    ensure() {
+      const box = this.composer();
+      if (!box || !this.enabled) return this.remove();
+      const host = box.parentElement;
+      if (!host) return;
+      if (this.btn && this.btn.parentElement === host) return this.place();
+      this.remove();
+      if (getComputedStyle(host).position === "static") host.style.position = "relative";
+      box.style.paddingRight = "34px";
+      const b = document.createElement("button");
+      b.type = "button";
+      b.id = "wabawebe-ai-rewrite";
+      b.title = t("aiRewrite");
+      b.setAttribute("aria-label", t("aiRewrite"));
+      b.style.cssText = "position:absolute;right:2px;z-index:2;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--icon, #8696a0)";
+      b.append(icon("sparkle", 22));
+      b.addEventListener("mouseenter", () => b.style.background = "rgba(127,127,127,.18)");
+      b.addEventListener("mouseleave", () => b.style.background = "transparent");
+      b.addEventListener("mousedown", (e) => e.preventDefault());
+      b.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.openMenu(b);
+      });
+      host.append(b);
+      this.btn = b;
+      this.resize = new ResizeObserver(() => this.place());
+      this.resize.observe(host);
+      this.resize.observe(box);
+      this.place();
+    }
+    text() {
+      return (this.composer()?.innerText ?? "").replace(/\n+$/, "");
+    }
+    openMenu(b) {
+      if (this.busy) return;
+      const current2 = this.text();
+      const entries = [];
+      if (this.last && current2.trim() === this.last.after.trim()) {
+        const before = this.last.before;
+        entries.push({ label: `↶ ${t("aiRewriteUndo")}`, onClick: () => void this.put(before).then(() => this.last = null) });
+      }
+      for (const s of REWRITE_STYLES) entries.push({ label: t(s.label), onClick: () => void this.rewrite(s.style) });
+      const r = b.getBoundingClientRect();
+      popupMenu(r.right - 210, r.top - 12 - entries.length * 40, entries);
+    }
+    async put(text) {
+      await this.app.bridge.call("setInputText", { text });
+      this.composer()?.focus();
+    }
+    async rewrite(style) {
+      const before = this.text();
+      if (!before.trim()) {
+        toast(t("aiRewriteEmpty"), "info");
+        return;
+      }
+      this.busy = true;
+      const b = this.btn;
+      const anim = b?.animate([{ opacity: 1 }, { opacity: 0.3 }, { opacity: 1 }], { duration: 900, iterations: Infinity });
+      try {
+        const after = await this.app.ai.rewrite(before, style);
+        if (this.text() !== before) return;
+        await this.put(after);
+        this.last = { before, after };
+        toast(t("aiRewriteDone"), "ok");
+      } catch (err) {
+        toast(`${t("error")}: ${err instanceof Error ? err.message : err}`, "error");
+      } finally {
+        anim?.cancel();
+        this.busy = false;
+      }
+    }
+  };
   var QuickReplies = class {
     constructor(app) {
       this.app = app;
@@ -43019,6 +43255,7 @@ ${text}`;
       new HeaderButtons(app).start();
       new QuickReplies(app).start();
       new QuickReplyBar(app).start();
+      new AiRewriteButton(app).start();
       new MessageAiButtons(app).start();
       new MessageMenuItems(app).start();
       new ToolbarButton(app, () => panel.toggle(), (v) => panel.setFabVisible(v)).start();
@@ -43060,7 +43297,15 @@ ${text}`;
     window.__wabawebeLoaded = true;
     const bridge = new PageBridge();
     const runtime = {
-      send: (msg) => chrome.runtime.sendMessage(msg)
+      send: async (msg) => {
+        try {
+          return await chrome.runtime.sendMessage(msg);
+        } catch (err) {
+          const text = err instanceof Error ? err.message : String(err);
+          if (/Receiving end does not exist|context invalidated|Could not establish connection/i.test(text)) throw new Error(t("extReloaded"));
+          throw err;
+        }
+      }
     };
     const { panel } = await bootApp(bridge, runtime, { pageDom: true });
     chrome.runtime.onMessage.addListener((msg) => {

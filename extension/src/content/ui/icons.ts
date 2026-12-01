@@ -41,6 +41,7 @@ export const ICONS = {
   like: wrap('<path d="M7.5 10.5v9h-3v-9z"/><path d="M7.5 10.5 11 4.5a2 2 0 0 1 2.5 2.3L13 10h5a2 2 0 0 1 2 2.3l-1.1 5.5a2 2 0 0 1-2 1.7H7.5"/>'),
   info: wrap('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".7"/>'),
   translate: wrap('<path d="M4 5.5h8M8 3.5v2"/><path d="M10.5 5.5c-.6 3.6-3 6.6-6 8"/><path d="M6.5 8.5c1.2 2.2 3 3.8 5 4.8"/><path d="M13 20.5l4-9 4 9M14.5 17.5h5"/>'),
+  sparkle: wrap('<path d="M10 3.5l1.6 4.4 4.4 1.6-4.4 1.6L10 15.5l-1.6-4.4L4 9.5l4.4-1.6z"/><path d="M17.5 13.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>'),
   mic: wrap('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>'),
   bolt: wrap('<path d="M13 3 6 13.5h5L10 21l7.5-11H12.5z"/>'),
 } as const;

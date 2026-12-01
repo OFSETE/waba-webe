@@ -88,3 +88,15 @@ describe('sobrecarga do Google', () => {
     expect(isModelBusy('API key not valid. Please pass a valid API key.')).toBe(false);
   });
 });
+
+describe('buildRewriteRequest', () => {
+  it('manda o texto do usuário e pede só o texto reescrito', async () => {
+    const { buildRewriteRequest } = await import('../src/shared/ai');
+    const r = buildRewriteRequest('oi tudo bem quero saber o preso', 'fix', { instructions: 'Loja de LED' });
+    expect(r.contents).toEqual([{ role: 'user', parts: [{ text: 'oi tudo bem quero saber o preso' }] }]);
+    const sys = r.systemInstruction?.parts[0].text ?? '';
+    expect(sys).toMatch(/ortografia/);
+    expect(sys).toMatch(/Loja de LED/);
+    expect(r.generationConfig?.temperature).toBeLessThan(0.3);
+  });
+});

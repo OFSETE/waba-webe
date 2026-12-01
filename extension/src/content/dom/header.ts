@@ -1,6 +1,7 @@
 // Botões extras no cabeçalho da conversa aberta e respostas rápidas no campo de mensagem.
 
-import { t } from '../../shared/i18n';
+import { t, type I18nKey } from '../../shared/i18n';
+import type { RewriteStyle } from '../../shared/ai';
 import { h, clear } from '../ui/h';
 import { icon, type IconName } from '../ui/icons';
 import { PANEL_CSS } from '../ui/styles';
@@ -1010,6 +1011,169 @@ export class QuickReplyBar {
     this.resize = new ResizeObserver(() => layout());
     this.resize.observe(bar);
     layout();
+  }
+}
+
+const REWRITE_STYLES: { style: RewriteStyle; label: I18nKey }[] = [
+  { style: 'improve', label: 'aiRewriteImprove' },
+  { style: 'fix', label: 'aiRewriteFix' },
+  { style: 'formal', label: 'aiRewriteFormal' },
+  { style: 'friendly', label: 'aiRewriteFriendly' },
+  { style: 'short', label: 'aiRewriteShort' },
+];
+
+/**
+ * Botão de IA no fim do campo de mensagem: abre as opções de reescrita (melhorar, corrigir, mais
+ * formal...) e troca o texto digitado pelo da IA. Fica dentro do próprio campo, ao lado do relógio.
+ */
+export class AiRewriteButton {
+  private btn: HTMLButtonElement | null = null;
+  private resize: ResizeObserver | null = null;
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  private busy = false;
+  /** Para desfazer: texto antes e depois da última reescrita. */
+  private last: { before: string; after: string } | null = null;
+
+  constructor(private app: App) {}
+
+  start(): void {
+    new MutationObserver(() => this.schedule()).observe(document.getElementById('app') ?? document.body, { childList: true, subtree: true });
+    this.app.store.subscribe((f) => {
+      if (f === 'settings' || f === '*') this.schedule();
+    });
+    this.schedule();
+  }
+
+  private get enabled(): boolean {
+    return !!this.app.store.settings.headerButtons.aiRewrite && this.app.ai.configured;
+  }
+
+  private composer(): HTMLElement | null {
+    return document.querySelector<HTMLElement>('#main footer [contenteditable="true"]');
+  }
+
+  private schedule(): void {
+    if (this.timer) return;
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      this.ensure();
+    }, 300);
+  }
+
+  private remove(): void {
+    const box = this.btn?.parentElement?.querySelector<HTMLElement>('[contenteditable="true"]');
+    if (box) box.style.paddingRight = '';
+    this.btn?.remove();
+    this.btn = null;
+    this.resize?.disconnect();
+    this.resize = null;
+  }
+
+  /**
+   * Mesma altura do ícone do WhatsApp logo à direita do campo (relógio/enviar): quando o texto
+   * ganha várias linhas, aqueles ícones descem junto com a última linha, e o nosso acompanha.
+   */
+  private place(): void {
+    const b = this.btn;
+    const host = b?.parentElement;
+    const footer = host?.closest('footer');
+    if (!b || !host || !footer) return;
+    const hr = host.getBoundingClientRect();
+    let ref: DOMRect | null = null;
+    for (const el of footer.querySelectorAll<HTMLElement>('button, [role="button"]')) {
+      if (el === b || host.contains(el)) continue;
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height || r.left < hr.right - 4) continue;
+      if (!ref || r.left < ref.left) ref = r;
+    }
+    if (ref) {
+      b.style.top = `${Math.round(ref.top + ref.height / 2 - hr.top - 15)}px`;
+      b.style.bottom = '';
+    } else {
+      b.style.top = '';
+      b.style.bottom = '4px';
+    }
+  }
+
+  private ensure(): void {
+    const box = this.composer();
+    if (!box || !this.enabled) return this.remove();
+    const host = box.parentElement;
+    if (!host) return;
+    if (this.btn && this.btn.parentElement === host) return this.place();
+    this.remove();
+    if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+    // espaço para o texto não passar por baixo do botão
+    box.style.paddingRight = '34px';
+
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.id = 'wabawebe-ai-rewrite';
+    b.title = t('aiRewrite');
+    b.setAttribute('aria-label', t('aiRewrite'));
+    b.style.cssText = 'position:absolute;right:2px;z-index:2;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--icon, #8696a0)';
+    b.append(icon('sparkle', 22));
+    b.addEventListener('mouseenter', () => (b.style.background = 'rgba(127,127,127,.18)'));
+    b.addEventListener('mouseleave', () => (b.style.background = 'transparent'));
+    // não tira o foco do campo de mensagem
+    b.addEventListener('mousedown', (e) => e.preventDefault());
+    b.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      this.openMenu(b);
+    });
+    host.append(b);
+    this.btn = b;
+    this.resize = new ResizeObserver(() => this.place());
+    this.resize.observe(host);
+    this.resize.observe(box);
+    this.place();
+  }
+
+  private text(): string {
+    return (this.composer()?.innerText ?? '').replace(/\n+$/, '');
+  }
+
+  private openMenu(b: HTMLButtonElement): void {
+    if (this.busy) return;
+    const current = this.text();
+    const entries: { label: string; onClick: () => void }[] = [];
+    if (this.last && current.trim() === this.last.after.trim()) {
+      const before = this.last.before;
+      entries.push({ label: `↶ ${t('aiRewriteUndo')}`, onClick: () => void this.put(before).then(() => (this.last = null)) });
+    }
+    for (const s of REWRITE_STYLES) entries.push({ label: t(s.label), onClick: () => void this.rewrite(s.style) });
+    const r = b.getBoundingClientRect();
+    popupMenu(r.right - 210, r.top - 12 - entries.length * 40, entries);
+  }
+
+  private async put(text: string): Promise<void> {
+    await this.app.bridge.call('setInputText', { text });
+    this.composer()?.focus();
+  }
+
+  private async rewrite(style: RewriteStyle): Promise<void> {
+    const before = this.text();
+    if (!before.trim()) {
+      toast(t('aiRewriteEmpty'), 'info');
+      return;
+    }
+    this.busy = true;
+    const b = this.btn;
+    const anim = b?.animate([{ opacity: 1 }, { opacity: 0.3 }, { opacity: 1 }], { duration: 900, iterations: Infinity });
+    try {
+      const after = await this.app.ai.rewrite(before, style);
+      // o usuário pode ter mexido no texto enquanto a IA respondia
+      if (this.text() !== before) return;
+      await this.put(after);
+      this.last = { before, after };
+      toast(t('aiRewriteDone'), 'ok');
+    } catch (err) {
+      toast(`${t('error')}: ${err instanceof Error ? err.message : err}`, 'error');
+    } finally {
+      anim?.cancel();
+      this.busy = false;
+    }
   }
 }
 

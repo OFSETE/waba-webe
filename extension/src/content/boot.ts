@@ -28,7 +28,7 @@ import { watchView } from './ui/views/watch';
 import { settingsView } from './ui/views/settings';
 import { aiView } from './ui/views/ai';
 import { applyPageStyle } from './dom/page-style';
-import { HeaderButtons, MessageAiButtons, MessageMenuItems, QuickReplies, QuickReplyBar } from './dom/header';
+import { AiRewriteButton, HeaderButtons, MessageAiButtons, MessageMenuItems, QuickReplies, QuickReplyBar } from './dom/header';
 
 export interface Booted {
   app: App;
@@ -158,6 +158,7 @@ export async function bootApp(bridge: Bridge, runtime: RuntimeLike, opts: { page
     new HeaderButtons(app).start();
     new QuickReplies(app).start();
     new QuickReplyBar(app).start();
+    new AiRewriteButton(app).start();
     new MessageAiButtons(app).start();
     new MessageMenuItems(app).start();
     new ToolbarButton(app, () => panel.toggle(), (v) => panel.setFabVisible(v)).start();
