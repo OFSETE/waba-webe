@@ -100,3 +100,80 @@ describe('buildRewriteRequest', () => {
     expect(r.generationConfig?.temperature).toBeLessThan(0.3);
   });
 });
+
+describe('NVIDIA (formato OpenAI)', () => {
+  it('converte o pedido: system, user/assistant, temperatura e limite', async () => {
+    const { toOpenAiRequest } = await import('../src/shared/ai');
+    const r = toOpenAiRequest({
+      systemInstruction: { parts: [{ text: 'Seja breve.' }] },
+      contents: [{ role: 'user', parts: [{ text: 'oi' }] }, { role: 'model', parts: [{ text: 'olá!' }] }, { role: 'user', parts: [{ text: 'preço?' }] }],
+      generationConfig: { temperature: 0.5, maxOutputTokens: 300 },
+    }, 'meta/llama-3.3-70b-instruct');
+    expect(r).toEqual({
+      model: 'meta/llama-3.3-70b-instruct',
+      stream: false,
+      temperature: 0.5,
+      max_tokens: 300,
+      messages: [
+        { role: 'system', content: 'Seja breve.' },
+        { role: 'user', content: 'oi' },
+        { role: 'assistant', content: 'olá!' },
+        { role: 'user', content: 'preço?' },
+      ],
+    });
+  });
+
+  it('recusa áudio (só o Gemini transcreve)', async () => {
+    const { toOpenAiRequest } = await import('../src/shared/ai');
+    expect(() => toOpenAiRequest({ contents: [{ role: 'user', parts: [{ inline_data: { mime_type: 'audio/ogg', data: 'AAA' } }] }] }, 'x')).toThrow('media_unsupported');
+  });
+
+  it('lê a resposta, tira o <think> e reconhece erros', async () => {
+    const { parseOpenAiResponse, isModelBusy } = await import('../src/shared/ai');
+    expect(parseOpenAiResponse({ choices: [{ message: { content: '<think>hmm</think>\nOK' } }] })).toEqual({ ok: true, text: 'OK' });
+    expect(parseOpenAiResponse({ choices: [{ message: { content: '' } }] })).toEqual({ ok: false, error: 'empty' });
+    const busy = parseOpenAiResponse({ status: 429, title: 'Too Many Requests' }, 429);
+    expect(busy.ok).toBe(false);
+    expect(isModelBusy(!busy.ok ? busy.error : '')).toBe(true);
+    const bad = parseOpenAiResponse({ status: 401, detail: 'Authentication failed' }, 401);
+    expect(!bad.ok && bad.error).toMatch(/Authentication failed/);
+  });
+
+  it('lista só modelos de conversa', async () => {
+    const { filterNvidiaModels } = await import('../src/shared/ai');
+    expect(filterNvidiaModels(['nvidia/nv-embedqa-e5-v5', 'meta/llama-3.3-70b-instruct', 'nvidia/llama-3.1-nemoguard-8b-content-safety', 'deepseek-ai/deepseek-r1'])).toEqual(['deepseek-ai/deepseek-r1', 'meta/llama-3.3-70b-instruct']);
+  });
+});
+
+describe('modelos do Gemini que funcionam', () => {
+  it('tira da lista o que não é de conversa ou está marcado como descontinuado', async () => {
+    const { isChatGeminiModel } = await import('../src/shared/ai');
+    expect(isChatGeminiModel('models/gemini-3.8-flash')).toBe(true);
+    expect(isChatGeminiModel('gemini-2.5-flash-preview-tts')).toBe(false);
+    expect(isChatGeminiModel('gemini-2.0-flash-exp-image-generation')).toBe(false);
+    expect(isChatGeminiModel('text-embedding-004')).toBe(false);
+    expect(isChatGeminiModel('gemini-1.5-flash', 'Deprecated: will be shut down soon')).toBe(false);
+  });
+
+  it('decide pelo teste rápido: respondeu ou só está ocupado = funciona', async () => {
+    const { probeSaysWorking } = await import('../src/shared/ai');
+    expect(probeSaysWorking('')).toBe(true);
+    expect(probeSaysWorking('empty: MAX_TOKENS')).toBe(true);
+    expect(probeSaysWorking('The model is overloaded. UNAVAILABLE HTTP 503')).toBe(true);
+    expect(probeSaysWorking('models/gemini-1.5-pro is not found for API version v1beta NOT_FOUND HTTP 404')).toBe(false);
+    expect(probeSaysWorking('Gemini 2.0 Flash is no longer available to new users HTTP 404')).toBe(false);
+    expect(probeSaysWorking('Quota exceeded for metric: generate_content_free_tier_requests, limit: 0 RESOURCE_EXHAUSTED HTTP 429')).toBe(false);
+  });
+});
+
+describe('chave da NVIDIA', () => {
+  it('limpa o que vem colado junto', async () => {
+    const { normalizeNvidiaKey, isNvidiaBadKey } = await import('../src/shared/ai');
+    expect(normalizeNvidiaKey('  "nvapi-AbC_12-x"  ')).toBe('nvapi-AbC_12-x');
+    expect(normalizeNvidiaKey('Bearer nvapi-AbC')).toBe('nvapi-AbC');
+    expect(normalizeNvidiaKey('NVIDIA_API_KEY=nvapi-AbC')).toBe('nvapi-AbC');
+    expect(normalizeNvidiaKey('Authorization: Bearer xyz')).toBe('xyz');
+    expect(isNvidiaBadKey('Invalid JWT serialization: Missing dot delimiter(s) (HTTP 401)')).toBe(true);
+    expect(isNvidiaBadKey('Too Many Requests (HTTP 429)')).toBe(false);
+  });
+});

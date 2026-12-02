@@ -291,8 +291,8 @@
     payloadFieldsHelp: 'Usa el nombre del campo como valor ("phone": "m_phone") para obtener el valor con su tipo, o {{m_phone}} dentro de un texto.',
     mentionAllTokens: "Mencionar a todos al escribir @todos, @everyone o @all en un grupo",
     navAi: "IA",
-    aiTitle: "Inteligencia artificial (Google Gemini)",
-    aiHint: "Opcional. Usa TU clave de API de Gemini para: responder automáticamente con IA (en automatizaciones), sugerir respuestas, traducir mensajes y transcribir notas de voz.",
+    aiTitle: "Inteligencia artificial (Gemini o NVIDIA)",
+    aiHint: "Opcional. Usa TU clave de API (Google Gemini o NVIDIA, ambas gratis) para: responder automáticamente con IA (en las automatizaciones), sugerir y reescribir respuestas, traducir mensajes y transcribir audios.",
     aiKey: "Clave de API de Gemini",
     aiModelBusyUsed: "{model} está sobrecargado en Google ahora; esta respuesta usó {alt}.",
     aiBusy: "Los servidores de Google están sobrecargados ahora (no es tu clave). Inténtalo de nuevo en unos minutos.",
@@ -308,11 +308,11 @@
     aiTemperature: "Creatividad (0 = precisa, 2 = creativa)",
     aiTest: "Probar clave",
     aiOk: "La clave funciona.",
-    aiNoKey: "Configura tu clave de API de Gemini en IA.",
+    aiNoKey: "Configura una clave de IA (Gemini o NVIDIA) en la pestaña IA.",
     aiNoPermission: "Permite que el navegador acceda a Gemini (botón en IA).",
     aiPermission: "Permitir acceso a Gemini",
-    aiPrivacy: "Cuando usas la IA, el texto (o audio) correspondiente se envía a Google Gemini con tu clave, según los términos de Google. Nada pasa por servidores nuestros.",
-    aiReply: "Responder con IA (Gemini) en lugar de plantillas",
+    aiPrivacy: "Al usar la IA, el texto (o audio) se envía a Google Gemini o a NVIDIA con tu clave, bajo los términos de cada empresa. Nada pasa por nuestros servidores.",
+    aiReply: "Responder con IA en lugar de las plantillas",
     aiReplyHint: "Usa los últimos 20 mensajes del chat y las instrucciones de la pestaña IA.",
     aiPrompt: "Instrucciones adicionales para esta automatización (opcional)",
     aiTranslate: "Traducir",
@@ -348,6 +348,25 @@
     aiRewriteUndo: "Deshacer reescritura",
     aiRewriteEmpty: "Escribe un mensaje para reescribir.",
     aiRewriteDone: "Texto reescrito. Revísalo antes de enviar.",
+    aiProvider: "IA principal",
+    aiProviderNvidia: "NVIDIA (gratis)",
+    aiMain: "principal",
+    aiFallback: "Si la IA principal falla, probar la otra automáticamente",
+    aiFallbackHint: "Necesita las dos claves configuradas. La transcripción de audio siempre usa Gemini.",
+    aiNvidiaKey: "Clave de API de NVIDIA",
+    aiNvidiaKeyHelp: 'Crea una clave gratis en build.nvidia.com (inicia sesión y pulsa "Get API Key"). Empieza con nvapi-, se guarda solo en este navegador y no entra en la copia de seguridad.',
+    aiNvidiaPermission: "Permitir acceso a NVIDIA",
+    aiNoKeyNvidia: "Configura la clave de API de NVIDIA en IA.",
+    aiNoPermissionNvidia: "Da permiso al navegador para acceder a NVIDIA (botón en IA).",
+    aiBusyNvidia: "NVIDIA está limitando las solicitudes ahora (límite gratis por minuto). Inténtalo de nuevo en un momento.",
+    aiNvidiaNoAudio: "NVIDIA no transcribe audio. Configura también la clave de Gemini para transcribir.",
+    aiUsedOther: "{from} falló; esta respuesta vino de {to}.",
+    aiLoadingModels: "Cargando modelos…",
+    aiNvidiaBadKey: 'NVIDIA rechazó la clave. Debe empezar con nvapi-: en build.nvidia.com pulsa "Get API Key", genera una nueva y pega solo la clave (sin "Bearer" ni comillas).',
+    aiModelsListed: '{n} modelos en la lista de NVIDIA. Usa "Probar clave" para comprobar el elegido.',
+    aiTestingModels: "Probando cada modelo de tu cuenta… puede tardar unos segundos.",
+    aiModelsFound: "{n} modelos funcionando.",
+    aiNoWorkingModels: "Ningún modelo respondió ahora. Revisa la clave y el permiso, o inténtalo de nuevo en unos minutos.",
     hbLike: "Enviar 👍",
     hbChatInfo: "Información del chat",
     chatInfoCountry: "País",
@@ -849,8 +868,8 @@
     payloadFieldsHelp: 'استخدم اسم الحقل كقيمة ("phone": "m_phone") للحصول على القيمة بنوعها، أو {{m_phone}} داخل نص.',
     mentionAllTokens: "الإشارة إلى الجميع عند كتابة @todos أو @everyone أو @all في مجموعة",
     navAi: "الذكاء الاصطناعي",
-    aiTitle: "الذكاء الاصطناعي (Google Gemini)",
-    aiHint: "اختياري. يستخدم مفتاح Gemini API الخاص بك من أجل: الرد التلقائي بالذكاء الاصطناعي (في الأتمتة)، واقتراح الردود، وترجمة الرسائل، وتفريغ الرسائل الصوتية نصيًا.",
+    aiTitle: "الذكاء الاصطناعي (Gemini أو NVIDIA)",
+    aiHint: "اختياري. يستخدم مفتاح API الخاص بك (Google Gemini أو NVIDIA، وكلاهما مجاني) من أجل: الرد التلقائي بالذكاء الاصطناعي (في الأتمتة)، واقتراح الردود وإعادة صياغتها، وترجمة الرسائل، وتفريغ الرسائل الصوتية.",
     aiKey: "مفتاح Gemini API",
     aiModelBusyUsed: "النموذج {model} مزدحم لدى Google الآن؛ استُخدم {alt} لهذا الرد.",
     aiBusy: "خوادم Google مزدحمة الآن (المشكلة ليست في مفتاحك). حاول مرة أخرى بعد بضع دقائق.",
@@ -866,11 +885,11 @@
     aiTemperature: "الإبداع (0 = دقيق، 2 = مبدع)",
     aiTest: "اختبار المفتاح",
     aiOk: "المفتاح يعمل.",
-    aiNoKey: "أدخل مفتاح Gemini API في قسم الذكاء الاصطناعي.",
+    aiNoKey: "اضبط مفتاح ذكاء اصطناعي (Gemini أو NVIDIA) في تبويب الذكاء الاصطناعي.",
     aiNoPermission: "اسمح للمتصفح بالوصول إلى Gemini (الزر في قسم الذكاء الاصطناعي).",
     aiPermission: "السماح بالوصول إلى Gemini",
-    aiPrivacy: "عند استخدام الذكاء الاصطناعي، يُرسل النص (أو الصوت) المعني إلى Google Gemini بمفتاحك، وفق شروط Google. لا يمر أي شيء عبر خوادم تابعة لنا.",
-    aiReply: "الرد بالذكاء الاصطناعي (Gemini) بدلًا من القوالب",
+    aiPrivacy: "عند استخدام الذكاء الاصطناعي، يُرسل النص (أو الصوت) إلى Google Gemini أو NVIDIA بمفتاحك وفق شروط كل شركة. لا يمر أي شيء عبر خوادمنا.",
+    aiReply: "الرد بالذكاء الاصطناعي بدلًا من القوالب",
     aiReplyHint: "يستخدم آخر 20 رسالة في المحادثة والتعليمات الموجودة في تبويب الذكاء الاصطناعي.",
     aiPrompt: "تعليمات إضافية لهذه الأتمتة (اختياري)",
     aiTranslate: "ترجمة",
@@ -906,6 +925,25 @@
     aiRewriteUndo: "تراجع عن إعادة الصياغة",
     aiRewriteEmpty: "اكتب رسالة لإعادة صياغتها.",
     aiRewriteDone: "تمت إعادة الصياغة. راجعها قبل الإرسال.",
+    aiProvider: "الذكاء الاصطناعي الرئيسي",
+    aiProviderNvidia: "NVIDIA (مجاني)",
+    aiMain: "رئيسي",
+    aiFallback: "إذا فشل الذكاء الاصطناعي الرئيسي، جرّب الآخر تلقائيًا",
+    aiFallbackHint: "يتطلب ضبط المفتاحين. تفريغ الصوت يستخدم Gemini دائمًا.",
+    aiNvidiaKey: "مفتاح API الخاص بـ NVIDIA",
+    aiNvidiaKeyHelp: 'أنشئ مفتاحًا مجانيًا في build.nvidia.com (سجّل الدخول واضغط "Get API Key"). يبدأ بـ nvapi- ويُحفظ في هذا المتصفح فقط ولا يدخل في النسخة الاحتياطية.',
+    aiNvidiaPermission: "السماح بالوصول إلى NVIDIA",
+    aiNoKeyNvidia: "اضبط مفتاح API الخاص بـ NVIDIA في تبويب الذكاء الاصطناعي.",
+    aiNoPermissionNvidia: "اسمح للمتصفح بالوصول إلى NVIDIA (الزر في تبويب الذكاء الاصطناعي).",
+    aiBusyNvidia: "تحدّ NVIDIA من الطلبات الآن (الحد المجاني في الدقيقة). حاول مرة أخرى بعد لحظات.",
+    aiNvidiaNoAudio: "لا تفرّغ NVIDIA الصوت. اضبط أيضًا مفتاح Gemini للتفريغ.",
+    aiUsedOther: "فشل {from}؛ جاء هذا الرد من {to}.",
+    aiLoadingModels: "جارٍ تحميل النماذج…",
+    aiNvidiaBadKey: 'رفضت NVIDIA المفتاح. يجب أن يبدأ بـ nvapi-: في build.nvidia.com اضغط "Get API Key" وأنشئ مفتاحًا جديدًا والصق المفتاح فقط (بدون "Bearer" أو علامات اقتباس).',
+    aiModelsListed: '{n} نماذج في قائمة NVIDIA. استخدم "اختبار المفتاح" للتحقق من النموذج المختار.',
+    aiTestingModels: "جارٍ اختبار كل نموذج في حسابك… قد يستغرق ذلك بضع ثوانٍ.",
+    aiModelsFound: "{n} نماذج تعمل.",
+    aiNoWorkingModels: "لم يستجب أي نموذج الآن. تحقق من المفتاح والإذن، أو حاول مرة أخرى بعد دقائق.",
     hbLike: "إرسال 👍",
     hbChatInfo: "معلومات المحادثة",
     chatInfoCountry: "الدولة",
@@ -1407,8 +1445,8 @@
     payloadFieldsHelp: 'Укажите имя поля как значение ("phone": "m_phone"), чтобы получить значение с его типом, или {{m_phone}} внутри текста.',
     mentionAllTokens: "Упоминать всех при написании @todos, @everyone или @all в группе",
     navAi: "ИИ",
-    aiTitle: "Искусственный интеллект (Google Gemini)",
-    aiHint: "Необязательно. Использует ВАШ API-ключ Gemini, чтобы: автоматически отвечать с помощью ИИ (в автоматизациях), предлагать ответы, переводить сообщения и расшифровывать голосовые.",
+    aiTitle: "Искусственный интеллект (Gemini или NVIDIA)",
+    aiHint: "Необязательно. Использует ВАШ API-ключ (Google Gemini или NVIDIA, оба бесплатные), чтобы: автоматически отвечать с помощью ИИ (в автоматизациях), предлагать и переписывать ответы, переводить сообщения и расшифровывать голосовые.",
     aiKey: "API-ключ Gemini",
     aiModelBusyUsed: "Модель {model} сейчас перегружена у Google; для этого ответа использована {alt}.",
     aiBusy: "Серверы Google сейчас перегружены (дело не в вашем ключе). Повторите через несколько минут.",
@@ -1424,11 +1462,11 @@
     aiTemperature: "Креативность (0 = точно, 2 = творчески)",
     aiTest: "Проверить ключ",
     aiOk: "Ключ работает.",
-    aiNoKey: "Укажите API-ключ Gemini в разделе ИИ.",
+    aiNoKey: "Укажите ключ ИИ (Gemini или NVIDIA) на вкладке ИИ.",
     aiNoPermission: "Разрешите браузеру доступ к Gemini (кнопка в разделе ИИ).",
     aiPermission: "Разрешить доступ к Gemini",
-    aiPrivacy: "При использовании ИИ соответствующий текст (или аудио) отправляется в Google Gemini с вашим ключом на условиях Google. Через наши серверы ничего не проходит.",
-    aiReply: "Отвечать с помощью ИИ (Gemini) вместо шаблонов",
+    aiPrivacy: "При использовании ИИ текст (или аудио) отправляется в Google Gemini или NVIDIA с вашим ключом на условиях каждой компании. Ничего не проходит через наши серверы.",
+    aiReply: "Отвечать с помощью ИИ вместо шаблонов",
     aiReplyHint: "Использует последние 20 сообщений чата и инструкции из вкладки ИИ.",
     aiPrompt: "Дополнительные инструкции для этой автоматизации (необязательно)",
     aiTranslate: "Перевести",
@@ -1464,6 +1502,25 @@
     aiRewriteUndo: "Отменить переписывание",
     aiRewriteEmpty: "Введите сообщение, чтобы переписать его.",
     aiRewriteDone: "Текст переписан. Проверьте перед отправкой.",
+    aiProvider: "Основной ИИ",
+    aiProviderNvidia: "NVIDIA (бесплатно)",
+    aiMain: "основной",
+    aiFallback: "Если основной ИИ не сработал, автоматически пробовать другой",
+    aiFallbackHint: "Нужны оба ключа. Расшифровка голосовых всегда идёт через Gemini.",
+    aiNvidiaKey: "API-ключ NVIDIA",
+    aiNvidiaKeyHelp: 'Создайте бесплатный ключ на build.nvidia.com (войдите и нажмите "Get API Key"). Он начинается с nvapi-, хранится только в этом браузере и не попадает в резервную копию.',
+    aiNvidiaPermission: "Разрешить доступ к NVIDIA",
+    aiNoKeyNvidia: "Укажите API-ключ NVIDIA на вкладке ИИ.",
+    aiNoPermissionNvidia: "Разрешите браузеру доступ к NVIDIA (кнопка на вкладке ИИ).",
+    aiBusyNvidia: "NVIDIA сейчас ограничивает запросы (бесплатный лимит в минуту). Повторите через мгновение.",
+    aiNvidiaNoAudio: "NVIDIA не расшифровывает аудио. Укажите также ключ Gemini для расшифровки.",
+    aiUsedOther: "{from} не сработал; этот ответ дал {to}.",
+    aiLoadingModels: "Загрузка моделей…",
+    aiNvidiaBadKey: 'NVIDIA отклонила ключ. Он должен начинаться с nvapi-: на build.nvidia.com нажмите "Get API Key", создайте новый и вставьте только ключ (без "Bearer" и кавычек).',
+    aiModelsListed: "Моделей в списке NVIDIA: {n}. Нажмите «Проверить ключ», чтобы проверить выбранную.",
+    aiTestingModels: "Проверяю каждую модель вашего аккаунта… это может занять несколько секунд.",
+    aiModelsFound: "Рабочих моделей: {n}.",
+    aiNoWorkingModels: "Сейчас ни одна модель не ответила. Проверьте ключ и разрешение или повторите через несколько минут.",
     hbLike: "Отправить 👍",
     hbChatInfo: "Информация о чате",
     chatInfoCountry: "Страна",
@@ -1965,8 +2022,8 @@
     payloadFieldsHelp: 'Değeri türüyle almak için alan adını değer olarak kullanın ("phone": "m_phone") veya bir metin içinde {{m_phone}} yazın.',
     mentionAllTokens: "Bir grupta @todos, @everyone veya @all yazıldığında herkesi etiketle",
     navAi: "YZ",
-    aiTitle: "Yapay zekâ (Google Gemini)",
-    aiHint: "İsteğe bağlı. SİZİN Gemini API anahtarınızı şunlar için kullanır: YZ ile otomatik yanıt (otomasyonlarda), yanıt önerme, mesaj çevirme ve sesli mesajları yazıya dökme.",
+    aiTitle: "Yapay zekâ (Gemini veya NVIDIA)",
+    aiHint: "İsteğe bağlı. SİZİN API anahtarınızı (Google Gemini veya NVIDIA, ikisi de ücretsiz) şunlar için kullanır: YZ ile otomatik yanıt (otomasyonlarda), yanıt önerme ve yeniden yazma, mesaj çevirme ve sesli mesajları yazıya dökme.",
     aiKey: "Gemini API anahtarı",
     aiModelBusyUsed: "{model} şu anda Google tarafında yoğun; bu yanıt için {alt} kullanıldı.",
     aiBusy: "Google sunucuları şu anda yoğun (sorun anahtarınızda değil). Birkaç dakika sonra tekrar deneyin.",
@@ -1982,11 +2039,11 @@
     aiTemperature: "Yaratıcılık (0 = kesin, 2 = yaratıcı)",
     aiTest: "Anahtarı test et",
     aiOk: "Anahtar çalışıyor.",
-    aiNoKey: "Gemini API anahtarınızı YZ bölümünde ayarlayın.",
+    aiNoKey: "YZ sekmesinde bir YZ anahtarı (Gemini veya NVIDIA) ayarlayın.",
     aiNoPermission: "Tarayıcının Gemini'ye erişmesine izin verin (YZ bölümündeki düğme).",
     aiPermission: "Gemini erişimine izin ver",
-    aiPrivacy: "YZ kullandığınızda ilgili metin (veya ses) anahtarınızla, Google koşulları altında Google Gemini'ye gönderilir. Hiçbir şey bizim sunucularımızdan geçmez.",
-    aiReply: "Şablonlar yerine YZ (Gemini) ile yanıtla",
+    aiPrivacy: "YZ kullanıldığında ilgili metin (veya ses) anahtarınızla, her şirketin koşullarına göre Google Gemini veya NVIDIA'ya gönderilir. Hiçbir şey bizim sunucularımızdan geçmez.",
+    aiReply: "Şablonlar yerine YZ ile yanıtla",
     aiReplyHint: "Sohbetin son 20 mesajını ve YZ sekmesindeki talimatları kullanır.",
     aiPrompt: "Bu otomasyon için ek talimatlar (isteğe bağlı)",
     aiTranslate: "Çevir",
@@ -2022,6 +2079,25 @@
     aiRewriteUndo: "Yeniden yazmayı geri al",
     aiRewriteEmpty: "Yeniden yazmak için bir mesaj yazın.",
     aiRewriteDone: "Metin yeniden yazıldı. Göndermeden önce kontrol edin.",
+    aiProvider: "Ana YZ",
+    aiProviderNvidia: "NVIDIA (ücretsiz)",
+    aiMain: "ana",
+    aiFallback: "Ana YZ başarısız olursa diğerini otomatik dene",
+    aiFallbackHint: "İki anahtarın da ayarlı olması gerekir. Sesli mesaj dökümü her zaman Gemini kullanır.",
+    aiNvidiaKey: "NVIDIA API anahtarı",
+    aiNvidiaKeyHelp: 'build.nvidia.com adresinde ücretsiz bir anahtar oluşturun (giriş yapıp "Get API Key"e tıklayın). nvapi- ile başlar, yalnızca bu tarayıcıda saklanır ve yedeğe girmez.',
+    aiNvidiaPermission: "NVIDIA erişimine izin ver",
+    aiNoKeyNvidia: "YZ sekmesinde NVIDIA API anahtarını ayarlayın.",
+    aiNoPermissionNvidia: "Tarayıcının NVIDIA'ya erişmesine izin verin (YZ sekmesindeki düğme).",
+    aiBusyNvidia: "NVIDIA şu anda istekleri sınırlıyor (dakikalık ücretsiz sınır). Biraz sonra tekrar deneyin.",
+    aiNvidiaNoAudio: "NVIDIA ses dökümü yapmaz. Yazıya dökmek için Gemini anahtarını da ayarlayın.",
+    aiUsedOther: "{from} başarısız oldu; bu yanıt {to} tarafından verildi.",
+    aiLoadingModels: "Modeller yükleniyor…",
+    aiNvidiaBadKey: 'NVIDIA anahtarı reddetti. nvapi- ile başlamalı: build.nvidia.com adresinde "Get API Key"e tıklayın, yeni bir anahtar oluşturun ve yalnızca anahtarı yapıştırın ("Bearer" veya tırnak olmadan).',
+    aiModelsListed: 'NVIDIA listesinde {n} model var. Seçileni kontrol etmek için "Anahtarı test et"i kullanın.',
+    aiTestingModels: "Hesabınızdaki her model test ediliyor… birkaç saniye sürebilir.",
+    aiModelsFound: "{n} model çalışıyor.",
+    aiNoWorkingModels: "Şu anda hiçbir model yanıt vermedi. Anahtarı ve izni kontrol edin ya da birkaç dakika sonra tekrar deneyin.",
     hbLike: "👍 gönder",
     hbChatInfo: "Sohbet bilgisi",
     chatInfoCountry: "Ülke",
@@ -2531,8 +2607,8 @@
     mentionAllTokens: "Marcar todos ao escrever @todos, @everyone ou @all num grupo",
     // IA (Gemini)
     navAi: "IA",
-    aiTitle: "Inteligência artificial (Google Gemini)",
-    aiHint: "Opcional. Usa a SUA chave de API do Gemini para: responder automaticamente com IA (nas automações), sugerir respostas, traduzir mensagens e transcrever áudios.",
+    aiTitle: "Inteligência artificial (Gemini ou NVIDIA)",
+    aiHint: "Opcional. Usa a SUA chave de API (Google Gemini ou NVIDIA, as duas grátis) para: responder automaticamente com IA (nas automações), sugerir e reescrever respostas, traduzir mensagens e transcrever áudios.",
     aiKey: "Chave de API do Gemini",
     aiModelBusyUsed: "O {model} está sobrecarregado no Google agora; esta resposta usou o {alt}.",
     aiBusy: "Os servidores do Google estão sobrecarregados agora (não é a sua chave). Tente de novo em alguns minutos.",
@@ -2548,11 +2624,11 @@
     aiTemperature: "Criatividade (0 = mais exata, 2 = mais criativa)",
     aiTest: "Testar chave",
     aiOk: "A chave funciona.",
-    aiNoKey: "Configure a chave de API do Gemini em IA.",
+    aiNoKey: "Configure uma chave de IA (Gemini ou NVIDIA) na aba IA.",
     aiNoPermission: "Dê permissão para o navegador acessar o Gemini (botão em IA).",
     aiPermission: "Permitir acesso ao Gemini",
-    aiPrivacy: "Ao usar a IA, o texto (ou áudio) envolvido é enviado ao Google Gemini com a sua chave, sob os termos do Google. Nada passa por servidores nossos.",
-    aiReply: "Responder com IA (Gemini) em vez dos modelos",
+    aiPrivacy: "Ao usar a IA, o texto (ou áudio) envolvido é enviado ao Google Gemini ou à NVIDIA com a sua chave, sob os termos de cada empresa. Nada passa por servidores nossos.",
+    aiReply: "Responder com IA em vez dos modelos",
     aiReplyHint: "Usa as últimas 20 mensagens da conversa e as instruções da aba IA.",
     aiPrompt: "Instruções extras para esta automação (opcional)",
     aiTranslate: "Traduzir",
@@ -2589,6 +2665,25 @@
     aiRewriteUndo: "Desfazer reescrita",
     aiRewriteEmpty: "Digite uma mensagem para reescrever.",
     aiRewriteDone: "Texto reescrito. Confira antes de enviar.",
+    aiProvider: "IA principal",
+    aiProviderNvidia: "NVIDIA (grátis)",
+    aiMain: "principal",
+    aiFallback: "Se a IA principal falhar, tentar a outra automaticamente",
+    aiFallbackHint: "Precisa das duas chaves configuradas. A transcrição de áudio sempre usa o Gemini.",
+    aiNvidiaKey: "Chave de API da NVIDIA",
+    aiNvidiaKeyHelp: 'Crie uma chave grátis em build.nvidia.com (entre com a sua conta e clique em "Get API Key"). Ela começa com nvapi-, fica guardada só neste navegador e não entra no backup.',
+    aiNvidiaPermission: "Permitir acesso à NVIDIA",
+    aiNoKeyNvidia: "Configure a chave de API da NVIDIA em IA.",
+    aiNoPermissionNvidia: "Dê permissão para o navegador acessar a NVIDIA (botão em IA).",
+    aiBusyNvidia: "A NVIDIA está limitando os pedidos agora (limite grátis por minuto). Tente de novo em instantes.",
+    aiNvidiaNoAudio: "A NVIDIA não transcreve áudio. Configure também a chave do Gemini para transcrever.",
+    aiUsedOther: "{from} falhou; esta resposta veio da IA {to}.",
+    aiLoadingModels: "Carregando modelos…",
+    aiNvidiaBadKey: 'A NVIDIA recusou a chave. Ela precisa começar com nvapi-: em build.nvidia.com clique em "Get API Key", gere uma nova e cole só a chave (sem "Bearer" nem aspas).',
+    aiModelsListed: '{n} modelos na lista da NVIDIA. Use "Testar chave" para conferir o escolhido.',
+    aiTestingModels: "Testando cada modelo da sua conta… pode levar alguns segundos.",
+    aiModelsFound: "{n} modelos funcionando.",
+    aiNoWorkingModels: "Nenhum modelo respondeu agora. Confira a chave e a permissão, ou tente de novo em alguns minutos.",
     hbLike: "Enviar 👍",
     hbChatInfo: "Informações da conversa",
     chatInfoCountry: "País",
@@ -3094,8 +3189,8 @@
     payloadFieldsHelp: 'Use the field name as a value ("phone": "m_phone") to get the value with its type, or {{m_phone}} inside a text.',
     mentionAllTokens: "Mention everyone when writing @todos, @everyone or @all in a group",
     navAi: "AI",
-    aiTitle: "Artificial intelligence (Google Gemini)",
-    aiHint: "Optional. Uses YOUR Gemini API key to: reply automatically with AI (in automations), suggest replies, translate messages and transcribe voice notes.",
+    aiTitle: "Artificial intelligence (Gemini or NVIDIA)",
+    aiHint: "Optional. Uses YOUR API key (Google Gemini or NVIDIA, both free) to: reply automatically with AI (in automations), suggest and rewrite replies, translate messages and transcribe voice notes.",
     aiKey: "Gemini API key",
     aiModelBusyUsed: "{model} is overloaded at Google right now; this reply used {alt}.",
     aiBusy: "Google servers are overloaded right now (not your key). Try again in a few minutes.",
@@ -3111,11 +3206,11 @@
     aiTemperature: "Creativity (0 = precise, 2 = creative)",
     aiTest: "Test key",
     aiOk: "The key works.",
-    aiNoKey: "Set your Gemini API key in AI.",
+    aiNoKey: "Set up an AI key (Gemini or NVIDIA) in the AI tab.",
     aiNoPermission: "Allow the browser to reach Gemini (button in AI).",
     aiPermission: "Allow access to Gemini",
-    aiPrivacy: "When you use AI, the text (or audio) involved is sent to Google Gemini with your key, under Google’s terms. Nothing goes through servers of ours.",
-    aiReply: "Reply with AI (Gemini) instead of templates",
+    aiPrivacy: "When you use AI, the text (or audio) involved is sent to Google Gemini or NVIDIA with your key, under each company's terms. Nothing goes through our servers.",
+    aiReply: "Reply with AI instead of templates",
     aiReplyHint: "Uses the last 20 messages of the chat and the instructions in the AI tab.",
     aiPrompt: "Extra instructions for this automation (optional)",
     aiTranslate: "Translate",
@@ -3151,6 +3246,25 @@
     aiRewriteUndo: "Undo rewrite",
     aiRewriteEmpty: "Type a message to rewrite.",
     aiRewriteDone: "Text rewritten. Check it before sending.",
+    aiProvider: "Main AI",
+    aiProviderNvidia: "NVIDIA (free)",
+    aiMain: "main",
+    aiFallback: "If the main AI fails, try the other one automatically",
+    aiFallbackHint: "Needs both keys set up. Voice note transcription always uses Gemini.",
+    aiNvidiaKey: "NVIDIA API key",
+    aiNvidiaKeyHelp: 'Create a free key at build.nvidia.com (sign in and click "Get API Key"). It starts with nvapi-, is stored only in this browser and is not included in backups.',
+    aiNvidiaPermission: "Allow access to NVIDIA",
+    aiNoKeyNvidia: "Set up the NVIDIA API key in the AI tab.",
+    aiNoPermissionNvidia: "Allow the browser to access NVIDIA (button in the AI tab).",
+    aiBusyNvidia: "NVIDIA is limiting requests right now (free per-minute limit). Try again in a moment.",
+    aiNvidiaNoAudio: "NVIDIA does not transcribe audio. Also set up the Gemini key to transcribe.",
+    aiUsedOther: "{from} failed; this answer came from {to}.",
+    aiLoadingModels: "Loading models…",
+    aiNvidiaBadKey: 'NVIDIA rejected the key. It must start with nvapi-: on build.nvidia.com click "Get API Key", generate a new one and paste only the key (no "Bearer" or quotes).',
+    aiModelsListed: '{n} models in the NVIDIA list. Use "Test key" to check the chosen one.',
+    aiTestingModels: "Testing each model on your account… this may take a few seconds.",
+    aiModelsFound: "{n} working models.",
+    aiNoWorkingModels: "No model answered right now. Check the key and the permission, or try again in a few minutes.",
     hbLike: "Send 👍",
     hbChatInfo: "Chat info",
     chatInfoCountry: "Country",
@@ -5302,10 +5416,22 @@ a { color: var(--accent2); }
   var GEMINI_ORIGIN = "https://generativelanguage.googleapis.com";
   var DEFAULT_GEMINI_MODEL = "gemini-3.8-flash";
   var AI_HISTORY_MESSAGES = 20;
+  var NVIDIA_ORIGIN = "https://integrate.api.nvidia.com";
+  var NVIDIA_CHAT_URL = `${NVIDIA_ORIGIN}/v1/chat/completions`;
+  var NVIDIA_MODELS_URL = `${NVIDIA_ORIGIN}/v1/models`;
+  var DEFAULT_NVIDIA_MODEL = "meta/llama-3.3-70b-instruct";
+  var PROVIDER_ORIGIN = {
+    gemini: "https://generativelanguage.googleapis.com",
+    nvidia: NVIDIA_ORIGIN
+  };
   function defaultAiSettings() {
     return {
+      provider: "gemini",
+      fallback: true,
       apiKey: "",
       model: DEFAULT_GEMINI_MODEL,
+      nvidiaKey: "",
+      nvidiaModel: DEFAULT_NVIDIA_MODEL,
       instructions: "",
       translateTo: "português do Brasil",
       temperature: 0.7
@@ -5315,7 +5441,7 @@ a { color: var(--accent2); }
     return /no longer available|not found for API version|is not found|is not supported for generateContent|has been deprecated|was deprecated|HTTP 404/i.test(error);
   }
   function isModelBusy(error) {
-    return /high demand|overloaded|currently unavailable|UNAVAILABLE|try again later|HTTP 503|HTTP 500|RESOURCE_EXHAUSTED/i.test(error);
+    return /high demand|overloaded|currently unavailable|UNAVAILABLE|try again later|HTTP 503|HTTP 500|RESOURCE_EXHAUSTED|Too Many Requests|rate limit|HTTP 429|HTTP 502|HTTP 504/i.test(error);
   }
   function versionOf(name) {
     return (/gemini-([\d.]+)/.exec(name)?.[1] ?? "0").split(".").map(Number);
@@ -5398,6 +5524,18 @@ ${ai.instructions.trim()}` : ""
     const k = (key ?? "").trim();
     if (k.length <= 8) return k ? "••••" : "";
     return `${k.slice(0, 4)}…${k.slice(-4)}`;
+  }
+  function hasMedia(req) {
+    return req.contents.some((c) => c.parts.some((p) => !!p.inline_data));
+  }
+  function normalizeNvidiaKey(v) {
+    const s = (v ?? "").trim().replace(/^["'`]+|["'`]+$/g, "");
+    const m = /nvapi-[A-Za-z0-9_\-]+/.exec(s);
+    if (m) return m[0];
+    return s.replace(/^(?:Authorization:\s*)?Bearer\s+/i, "").replace(/^\w+=/, "").trim();
+  }
+  function isNvidiaBadKey(error) {
+    return error === "bad_key" || /JWT|HTTP 401|Unauthorized|Authentication failed|invalid.*(key|token)/i.test(error);
   }
 
   // src/shared/defaults.ts
@@ -5652,14 +5790,15 @@ ${ai.instructions.trim()}` : ""
     await chrome.storage.local.set({ [MSG_CACHE_KEY]: list });
   }
   function exportBackup(data) {
-    const safe = { ...data, settings: { ...data.settings, ai: { ...data.settings.ai, apiKey: "" } } };
+    const safe = { ...data, settings: { ...data.settings, ai: { ...data.settings.ai, apiKey: "", nvidiaKey: "" } } };
     return JSON.stringify({ app: "waba-webe", format: 1, exportedAt: (/* @__PURE__ */ new Date()).toISOString(), data: safe }, null, 2);
   }
-  function parseBackup(text, currentApiKey = "") {
+  function parseBackup(text, currentApiKey = "", currentNvidiaKey = "") {
     const j = JSON.parse(text);
     if (!j || j.app !== "waba-webe" || !j.data) throw new Error("invalid_backup");
     const d = mergeData(j.data);
     if (!d.settings.ai.apiKey) d.settings.ai.apiKey = currentApiKey;
+    if (!d.settings.ai.nvidiaKey) d.settings.ai.nvidiaKey = currentNvidiaKey;
     return d;
   }
 
@@ -6399,46 +6538,100 @@ ${ai.instructions.trim()}` : ""
   };
 
   // src/content/engine/ai.ts
+  var PROVIDER_NAME = { gemini: "Gemini", nvidia: "NVIDIA" };
+  var wait = (ms) => new Promise((res) => setTimeout(res, ms));
   var AiClient = class {
     constructor(app) {
       this.app = app;
     }
     app;
+    get ai() {
+      return this.app.store.settings.ai;
+    }
+    get provider() {
+      return this.ai.provider === "nvidia" ? "nvidia" : "gemini";
+    }
+    keyOf(p) {
+      return ((p === "nvidia" ? this.ai.nvidiaKey : this.ai.apiKey) ?? "").trim();
+    }
+    /** Alguma IA pronta para uso (a principal ou, com a troca automática ligada, a outra). */
     get configured() {
-      return !!this.app.store.settings.ai.apiKey.trim();
+      return this.order(false).length > 0;
     }
-    hasPermission() {
-      return this.app.runtime.send({ type: MSG_HAS_PERMISSION, origin: GEMINI_ORIGIN }).catch(() => false);
+    /** Ordem de tentativa: a principal primeiro; a outra só com a troca automática ligada. */
+    order(needsMedia) {
+      if (needsMedia) return this.keyOf("gemini") ? ["gemini"] : [];
+      const main2 = this.provider;
+      const other = main2 === "gemini" ? "nvidia" : "gemini";
+      return [main2, ...this.ai.fallback !== false ? [other] : []].filter((p) => !!this.keyOf(p));
     }
-    requestPermission() {
-      return this.app.runtime.send({ type: MSG_REQUEST_PERMISSION, origin: GEMINI_ORIGIN });
+    hasPermission(p = this.provider) {
+      return this.app.runtime.send({ type: MSG_HAS_PERMISSION, origin: PROVIDER_ORIGIN[p] }).catch(() => false);
     }
-    send(request, model) {
-      return this.app.runtime.send({ type: MSG_AI_GENERATE, request, model });
+    requestPermission(p = this.provider) {
+      return this.app.runtime.send({ type: MSG_REQUEST_PERMISSION, origin: PROVIDER_ORIGIN[p] });
+    }
+    send(request, provider, model) {
+      return this.app.runtime.send({ type: MSG_AI_GENERATE, request, model, provider });
     }
     async generate(request) {
-      if (!this.configured) throw new Error(t("aiNoKey"));
-      let r = await this.send(request);
+      const media = hasMedia(request);
+      const order = this.order(media);
+      if (!order.length) throw new Error(media && this.keyOf("nvidia") ? t("aiNvidiaNoAudio") : t("aiNoKey"));
+      let lastErr = null;
+      for (const p of order) {
+        try {
+          const text = await this.generateWith(p, request);
+          if (p !== order[0]) this.app.ui.toast(t("aiUsedOther", { from: PROVIDER_NAME[order[0]], to: PROVIDER_NAME[p] }), "info");
+          return text;
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      throw lastErr instanceof Error ? lastErr : new Error(String(lastErr));
+    }
+    /** Uma IA só, com as recuperações dela (modelo aposentado, sobrecarga). */
+    async generateWith(p, request) {
+      if (!this.keyOf(p)) throw new Error(p === "nvidia" ? t("aiNoKeyNvidia") : t("aiNoKey"));
+      return p === "nvidia" ? this.viaNvidia(request) : this.viaGemini(request);
+    }
+    async viaNvidia(request) {
+      let r = await this.send(request, "nvidia");
+      if (!r?.ok && r?.error && isModelBusy(r.error)) {
+        await wait(2500);
+        r = await this.send(request, "nvidia");
+      }
+      if (!r?.ok || !r.text) {
+        if (r?.error === "no_permission") throw new Error(t("aiNoPermissionNvidia"));
+        if (r?.error === "media_unsupported") throw new Error(t("aiNvidiaNoAudio"));
+        if (r?.error && isNvidiaBadKey(r.error)) throw new Error(t("aiNvidiaBadKey"));
+        if (r?.error && isModelBusy(r.error)) throw new Error(t("aiBusyNvidia"));
+        throw new Error(`NVIDIA: ${r?.error || "IA"}`);
+      }
+      return r.text;
+    }
+    async viaGemini(request) {
+      let r = await this.send(request, "gemini");
       if (!r?.ok && r?.error && isModelUnavailable(r.error)) {
-        const old = this.app.store.settings.ai.model;
-        const next = pickFallbackModel(await this.models().catch(() => []), old);
+        const old = this.ai.model;
+        const next = pickFallbackModel(await this.models("gemini", true).catch(() => []), old);
         if (next) {
           this.app.store.update("settings", (s) => void (s.ai.model = next));
           this.app.ui.toast(t("aiModelSwitched", { old, next }), "info");
-          r = await this.send(request, next);
+          r = await this.send(request, "gemini", next);
         }
       }
       if (!r?.ok && r?.error && isModelBusy(r.error)) {
-        await new Promise((res) => setTimeout(res, 2e3));
-        r = await this.send(request);
+        await wait(2e3);
+        r = await this.send(request, "gemini");
         if (!r?.ok && r?.error && isModelBusy(r.error)) {
-          const current2 = this.app.store.settings.ai.model;
-          const others = (await this.models().catch(() => [])).filter((m) => m.replace(/^models\//, "") !== current2);
+          const current2 = this.ai.model;
+          const others = (await this.models("gemini").catch(() => [])).filter((m) => m.replace(/^models\//, "") !== current2);
           for (let i = 0; i < 2; i++) {
             const alt = pickFallbackModel(others, current2);
             if (!alt) break;
             others.splice(others.indexOf(alt), 1);
-            const tryAlt = await this.send(request, alt);
+            const tryAlt = await this.send(request, "gemini", alt);
             if (tryAlt?.ok && tryAlt.text) {
               this.app.ui.toast(t("aiModelBusyUsed", { model: current2, alt }), "info");
               return tryAlt.text;
@@ -6454,29 +6647,31 @@ ${ai.instructions.trim()}` : ""
       }
       return r.text;
     }
-    async models() {
-      const r = await this.app.runtime.send({ type: MSG_AI_MODELS });
-      if (!r?.ok) throw new Error(r?.error === "no_permission" ? t("aiNoPermission") : r?.error || "IA");
+    /** Modelos da conta. Com probe, o Gemini testa cada um e só devolve os que respondem de verdade. */
+    async models(p = this.provider, probe = false) {
+      const r = await this.app.runtime.send({ type: MSG_AI_MODELS, provider: p, probe });
+      if (!r?.ok) throw new Error(r?.error === "no_permission" ? t(p === "nvidia" ? "aiNoPermissionNvidia" : "aiNoPermission") : r?.error || "IA");
       return r.models ?? [];
     }
     /** Resposta para a conversa, com as últimas mensagens de texto como contexto. */
     async replyFor(chatId, extraPrompt = "") {
       const history = await this.app.bridge.call("recentTexts", { chatId, count: AI_HISTORY_MESSAGES }).catch(() => []);
-      return this.generate(buildReplyRequest(history, this.app.store.settings.ai, extraPrompt));
+      return this.generate(buildReplyRequest(history, this.ai, extraPrompt));
     }
     translate(text) {
-      return this.generate(buildTranslateRequest(text, this.app.store.settings.ai.translateTo));
+      return this.generate(buildTranslateRequest(text, this.ai.translateTo));
     }
     async rewrite(text, style) {
-      const out = await this.generate(buildRewriteRequest(text, style, this.app.store.settings.ai));
+      const out = await this.generate(buildRewriteRequest(text, style, this.ai));
       return out.trim().replace(/^["“](.*)["”]$/s, "$1");
     }
     async transcribe(msgId) {
       const dataUrl = await this.app.bridge.call("downloadMediaByKey", { id: msgId }, 12e4);
       return this.generate(buildTranscribeRequest(dataUrl));
     }
-    async test() {
-      return this.generate({ contents: [{ role: "user", parts: [{ text: "Responda apenas: OK" }] }], generationConfig: { temperature: 0, maxOutputTokens: 256 } });
+    /** Testa a chave de uma IA específica (sem trocar para a outra). */
+    test(p = this.provider) {
+      return this.generateWith(p, { contents: [{ role: "user", parts: [{ text: "Responda apenas: OK" }] }], generationConfig: { temperature: 0, maxOutputTokens: 256 } });
     }
   };
 
@@ -41830,7 +42025,7 @@ ${ai.instructions.trim()}` : ""
               if (!f) return;
               try {
                 const text = await readFileAsText(f);
-                const incoming = parseBackup(text, app.store.settings.ai.apiKey);
+                const incoming = parseBackup(text, app.store.settings.ai.apiKey, app.store.settings.ai.nvidiaKey);
                 const raw = JSON.parse(text).data ?? {};
                 const merged = { ...app.store.data };
                 for (const p of BACKUP_PARTS) if (backupSel.has(p) && raw[p] !== void 0) merged[p] = incoming[p];
@@ -41860,7 +42055,134 @@ ${ai.instructions.trim()}` : ""
   };
 
   // src/content/ui/views/ai.ts
-  var showKey = false;
+  var showKey = { gemini: false, nvidia: false };
+  var autoLoaded = { gemini: false, nvidia: false };
+  var PROVIDERS = [
+    {
+      p: "gemini",
+      title: "Google Gemini",
+      keyLabel: "aiKey",
+      keyHelp: "aiKeyHelp",
+      placeholder: "AIza… / AQ.…",
+      permLabel: "aiPermission",
+      getKey: (a) => a.apiKey,
+      setKey: (a, v) => a.apiKey = v,
+      getModel: (a) => a.model,
+      setModel: (a, v) => a.model = v,
+      defaultModel: DEFAULT_GEMINI_MODEL
+    },
+    {
+      p: "nvidia",
+      title: "NVIDIA",
+      keyLabel: "aiNvidiaKey",
+      keyHelp: "aiNvidiaKeyHelp",
+      placeholder: "nvapi-…",
+      permLabel: "aiNvidiaPermission",
+      getKey: (a) => a.nvidiaKey,
+      setKey: (a, v) => a.nvidiaKey = normalizeNvidiaKey(v),
+      getModel: (a) => a.nvidiaModel,
+      setModel: (a, v) => a.nvidiaModel = v,
+      defaultModel: DEFAULT_NVIDIA_MODEL
+    }
+  ];
+  function providerCard(app, cfg, rerender) {
+    const ai = app.store.settings.ai;
+    const save = (fn) => app.store.update("settings", (s) => void fn(s.ai));
+    const host = new URL(PROVIDER_ORIGIN[cfg.p]).host;
+    const key = cfg.getKey(ai) ?? "";
+    const keyInput = h("input", {
+      type: showKey[cfg.p] ? "text" : "password",
+      value: key,
+      placeholder: cfg.placeholder,
+      autocomplete: "off",
+      spellcheck: "false",
+      oninput: (e) => save((a) => cfg.setKey(a, e.target.value.trim()))
+    });
+    const permRow = h("div", { class: "row" });
+    const refreshPerm = async () => {
+      clear(permRow);
+      if (await app.ai.hasPermission(cfg.p)) permRow.append(h("span", { class: "badge ok" }, `${t("permissionOk")}: ${host}`));
+      else
+        permRow.append(
+          h("span", { class: "hint grow" }, t("permissionNeeded", { origin: host })),
+          btn(t(cfg.permLabel), async () => {
+            await app.ai.requestPermission(cfg.p);
+            setTimeout(() => void refreshPerm(), 4e3);
+          }, { small: true, variant: "primary" })
+        );
+    };
+    void refreshPerm();
+    const modelBox = h("div", { class: "stack", style: "gap:4px" });
+    let loading = false;
+    const loadModels = async (silent) => {
+      if (loading) return;
+      loading = true;
+      renderModel();
+      if (!silent && cfg.p === "gemini") toast(t("aiTestingModels"), "info");
+      try {
+        const models = await app.ai.models(cfg.p, cfg.p === "gemini");
+        if (!models.length) {
+          if (!silent) toast(t("aiNoWorkingModels"), "error");
+          return;
+        }
+        const saved = cfg.getModel(app.store.settings.ai) || cfg.defaultModel;
+        const swap = cfg.p === "gemini" && !models.includes(saved) ? pickFallbackModel(models, saved) ?? models[0] : null;
+        save((x) => {
+          x.modelCache = { ...x.modelCache ?? {}, [cfg.p]: models };
+          if (swap) cfg.setModel(x, swap);
+        });
+        if (swap) toast(t("aiModelSwitched", { old: saved, next: swap }), "info");
+        if (!silent) toast(t(cfg.p === "gemini" ? "aiModelsFound" : "aiModelsListed", { n: models.length }), "ok");
+      } catch (err) {
+        if (!silent) toast(`${t("error")}: ${err instanceof Error ? err.message : err}`, "error");
+      } finally {
+        loading = false;
+        if (modelBox.isConnected) renderModel();
+      }
+    };
+    const renderModel = () => {
+      clear(modelBox);
+      const s = app.store.settings.ai;
+      const current2 = cfg.getModel(s) || cfg.defaultModel;
+      const cached = s.modelCache?.[cfg.p] ?? [];
+      const list = cached.includes(current2) ? cached : [current2, ...cached];
+      const select2 = selectBox(list.map((m) => ({ value: m, label: m })), current2, (v) => save((x) => cfg.setModel(x, v)));
+      select2.style.width = "100%";
+      select2.disabled = loading;
+      const loadBtn = btn(loading ? t("aiLoadingModels") : t("aiLoadModels"), () => void loadModels(false), { small: true, disabled: loading });
+      const info = loading ? t(cfg.p === "gemini" ? "aiTestingModels" : "aiLoadingModels") : cached.length ? t(cfg.p === "gemini" ? "aiModelsFound" : "aiModelsListed", { n: cached.length }) : "";
+      modelBox.append(h("div", { class: "row" }, h("div", { class: "grow", style: "min-width:0" }, select2), loadBtn));
+      if (info) modelBox.append(h("div", { class: "hint" }, info));
+    };
+    renderModel();
+    if (key && !ai.modelCache?.[cfg.p]?.length && !autoLoaded[cfg.p]) {
+      autoLoaded[cfg.p] = true;
+      void app.ai.hasPermission(cfg.p).then((ok) => {
+        if (ok) void loadModels(true);
+      });
+    }
+    const isMain = app.ai.provider === cfg.p;
+    return h(
+      "div",
+      { class: "card stack", style: "margin-top:10px" },
+      h("div", { style: "font-weight:600" }, cfg.title, isMain ? h("span", { class: "badge ok", style: "margin-left:8px" }, t("aiMain")) : null),
+      field(t(cfg.keyLabel), h("div", { class: "row" }, h("div", { class: "grow" }, keyInput), btn(showKey[cfg.p] ? t("aiHideKey") : t("aiShowKey"), () => {
+        showKey[cfg.p] = !showKey[cfg.p];
+        rerender();
+      }, { small: true, icon: "eye" })), t(cfg.keyHelp)),
+      key ? h("div", { class: "hint" }, maskKey(key)) : null,
+      permRow,
+      field(t("aiModel"), modelBox),
+      h("div", null, btn(t("aiTest"), async () => {
+        try {
+          await app.ai.test(cfg.p);
+          toast(t("aiOk"), "ok");
+        } catch (e) {
+          toast(`${t("error")}: ${e instanceof Error ? e.message : e}`, "error");
+        }
+      }, { variant: isMain ? "primary" : void 0, icon: "bolt" }))
+    );
+  }
   var aiView = {
     id: "ai",
     label: "navAi",
@@ -41869,47 +42191,6 @@ ${ai.instructions.trim()}` : ""
     render({ app, rerender }) {
       const ai = app.store.settings.ai;
       const save = (fn) => app.store.update("settings", (s) => void fn(s.ai));
-      const keyInput = h("input", {
-        type: showKey ? "text" : "password",
-        value: ai.apiKey,
-        placeholder: "AIza…",
-        autocomplete: "off",
-        spellcheck: "false",
-        oninput: (e) => save((a) => a.apiKey = e.target.value.trim())
-      });
-      const permRow = h("div", { class: "row" });
-      const refreshPerm = async () => {
-        clear(permRow);
-        if (await app.ai.hasPermission()) permRow.append(h("span", { class: "badge ok" }, `${t("permissionOk")}: generativelanguage.googleapis.com`));
-        else
-          permRow.append(
-            h("span", { class: "hint grow" }, t("permissionNeeded", { origin: "generativelanguage.googleapis.com" })),
-            btn(t("aiPermission"), async () => {
-              await app.ai.requestPermission();
-              setTimeout(() => void refreshPerm(), 4e3);
-            }, { small: true, variant: "primary" })
-          );
-      };
-      void refreshPerm();
-      const modelBox = h("div", { class: "row" });
-      const renderModel = (options = []) => {
-        clear(modelBox);
-        const list = Array.from(/* @__PURE__ */ new Set([ai.model || DEFAULT_GEMINI_MODEL, ...options]));
-        const input = textInput(ai.model || DEFAULT_GEMINI_MODEL, (v) => save((a) => a.model = v.trim() || DEFAULT_GEMINI_MODEL), { list: "ww-gemini-models" });
-        modelBox.append(
-          h("div", { class: "grow" }, input, h("datalist", { id: "ww-gemini-models" }, list.map((m) => h("option", { value: m })))),
-          btn(t("aiLoadModels"), async () => {
-            try {
-              const models = await app.ai.models();
-              renderModel(models);
-              toast(`${models.length}`, "ok");
-            } catch (e) {
-              toast(`${t("error")}: ${e instanceof Error ? e.message : e}`, "error");
-            }
-          }, { small: true })
-        );
-      };
-      renderModel();
       const hb = app.store.settings.headerButtons;
       return h(
         "div",
@@ -41919,22 +42200,16 @@ ${ai.instructions.trim()}` : ""
         h(
           "div",
           { class: "card stack" },
-          field(t("aiKey"), h("div", { class: "row" }, h("div", { class: "grow" }, keyInput), btn(showKey ? t("aiHideKey") : t("aiShowKey"), () => {
-            showKey = !showKey;
+          field(t("aiProvider"), segmented([
+            { value: "gemini", label: "Google Gemini" },
+            { value: "nvidia", label: t("aiProviderNvidia") }
+          ], app.ai.provider, (v) => {
+            save((a) => a.provider = v);
             rerender();
-          }, { small: true, icon: "eye" })), t("aiKeyHelp")),
-          ai.apiKey ? h("div", { class: "hint" }, maskKey(ai.apiKey)) : null,
-          permRow,
-          field(t("aiModel"), modelBox),
-          h("div", null, btn(t("aiTest"), async () => {
-            try {
-              await app.ai.test();
-              toast(t("aiOk"), "ok");
-            } catch (e) {
-              toast(`${t("error")}: ${e instanceof Error ? e.message : e}`, "error");
-            }
-          }, { variant: "primary", icon: "bolt" }))
+          })),
+          toggle(t("aiFallback"), ai.fallback !== false, (v) => save((a) => a.fallback = v), t("aiFallbackHint"))
         ),
+        PROVIDERS.slice().sort((a, b) => a.p === app.ai.provider ? -1 : b.p === app.ai.provider ? 1 : 0).map((cfg) => providerCard(app, cfg, rerender)),
         h(
           "div",
           { class: "card stack", style: "margin-top:10px" },

@@ -64,7 +64,7 @@ export const settingsView: View = {
           if (!f) return;
           try {
             const text = await readFileAsText(f);
-            const incoming = parseBackup(text, app.store.settings.ai.apiKey);
+            const incoming = parseBackup(text, app.store.settings.ai.apiKey, app.store.settings.ai.nvidiaKey);
             const raw = (JSON.parse(text) as { data?: Record<string, unknown> }).data ?? {};
             // só substitui as partes marcadas E que vieram no arquivo
             const merged = { ...app.store.data };

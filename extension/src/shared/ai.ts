@@ -8,9 +8,31 @@ export const DEFAULT_GEMINI_MODEL = 'gemini-3.8-flash';
 /** A referência manda as últimas 20 mensagens de texto da conversa como contexto (app.min.js, evento newMsg). */
 export const AI_HISTORY_MESSAGES = 20;
 
+export type AiProvider = 'gemini' | 'nvidia';
+
+/** NVIDIA (build.nvidia.com): API grátis, no formato da OpenAI, com chave "nvapi-...". */
+export const NVIDIA_ORIGIN = 'https://integrate.api.nvidia.com';
+export const NVIDIA_CHAT_URL = `${NVIDIA_ORIGIN}/v1/chat/completions`;
+export const NVIDIA_MODELS_URL = `${NVIDIA_ORIGIN}/v1/models`;
+export const DEFAULT_NVIDIA_MODEL = 'meta/llama-3.3-70b-instruct';
+
+export const PROVIDER_ORIGIN: Record<AiProvider, string> = {
+  gemini: 'https://generativelanguage.googleapis.com',
+  nvidia: NVIDIA_ORIGIN,
+};
+
 export interface AiSettings {
+  /** IA usada primeiro. */
+  provider: AiProvider;
+  /** Se a principal falhar, tenta a outra (quando as duas têm chave). */
+  fallback: boolean;
+  /** Chave do Gemini. */
   apiKey: string;
   model: string;
+  nvidiaKey: string;
+  nvidiaModel: string;
+  /** Última lista de modelos buscada (para o seletor já abrir com as opções). */
+  modelCache?: Partial<Record<AiProvider, string[]>>;
   /** Instruções gerais (quem é você, o que vende, tom de voz...). */
   instructions: string;
   /** Idioma para onde "Traduzir" leva as mensagens (ex.: português do Brasil). */
@@ -20,8 +42,12 @@ export interface AiSettings {
 
 export function defaultAiSettings(): AiSettings {
   return {
+    provider: 'gemini',
+    fallback: true,
     apiKey: '',
     model: DEFAULT_GEMINI_MODEL,
+    nvidiaKey: '',
+    nvidiaModel: DEFAULT_NVIDIA_MODEL,
     instructions: '',
     translateTo: 'português do Brasil',
     temperature: 0.7,
@@ -51,7 +77,7 @@ export function isModelUnavailable(error: string): boolean {
 
 /** Erro de sobrecarga temporária do Google ("high demand", 503, 429 por excesso no servidor). */
 export function isModelBusy(error: string): boolean {
-  return /high demand|overloaded|currently unavailable|UNAVAILABLE|try again later|HTTP 503|HTTP 500|RESOURCE_EXHAUSTED/i.test(error);
+  return /high demand|overloaded|currently unavailable|UNAVAILABLE|try again later|HTTP 503|HTTP 500|RESOURCE_EXHAUSTED|Too Many Requests|rate limit|HTTP 429|HTTP 502|HTTP 504/i.test(error);
 }
 
 function versionOf(name: string): number[] {
@@ -244,4 +270,86 @@ export function maskKey(key: string): string {
   const k = (key ?? '').trim();
   if (k.length <= 8) return k ? '••••' : '';
   return `${k.slice(0, 4)}…${k.slice(-4)}`;
+}
+
+/* ---------- NVIDIA (formato OpenAI: /v1/chat/completions) ---------- */
+
+/** O pedido leva áudio/imagem? (a NVIDIA grátis aqui é só texto) */
+export function hasMedia(req: GeminiRequest): boolean {
+  return req.contents.some((c) => c.parts.some((p) => !!p.inline_data));
+}
+
+/** Converte o pedido no formato do Gemini para o chat/completions da NVIDIA. */
+export function toOpenAiRequest(req: GeminiRequest, model: string): Record<string, unknown> {
+  if (hasMedia(req)) throw new Error('media_unsupported');
+  const messages: { role: string; content: string }[] = [];
+  const system = (req.systemInstruction?.parts ?? []).map((p) => p.text ?? '').filter(Boolean).join('\n\n');
+  if (system) messages.push({ role: 'system', content: system });
+  for (const c of req.contents) messages.push({ role: c.role === 'model' ? 'assistant' : 'user', content: c.parts.map((p) => p.text ?? '').join('\n') });
+  const out: Record<string, unknown> = { model: (model || DEFAULT_NVIDIA_MODEL).trim(), messages, stream: false };
+  const g = req.generationConfig;
+  if (g?.temperature !== undefined) out.temperature = g.temperature;
+  if (g?.maxOutputTokens) out.max_tokens = g.maxOutputTokens;
+  return out;
+}
+
+/** Texto da resposta (sem o raciocínio <think>...</think> dos modelos que "pensam"), ou o erro. */
+export function parseOpenAiResponse(json: unknown, status = 200): { ok: true; text: string } | { ok: false; error: string } {
+  const j = json as {
+    choices?: { message?: { content?: string | null } }[];
+    error?: { message?: string } | string;
+    detail?: string;
+    title?: string;
+  };
+  const err = typeof j?.error === 'string' ? j.error : j?.error?.message || j?.detail || (status >= 400 ? j?.title : '');
+  if (err || status >= 400) return { ok: false, error: `${err || 'erro'}${status >= 400 ? ` (HTTP ${status})` : ''}` };
+  const raw = j?.choices?.[0]?.message?.content ?? '';
+  const text = String(raw).replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/^[\s\S]*<\/think>/i, '').trim();
+  return text ? { ok: true, text } : { ok: false, error: 'empty' };
+}
+
+/** Modelos de conversa da lista da NVIDIA (tira embeddings, reranking, imagem, fala, segurança...). */
+export function filterNvidiaModels(ids: string[]): string[] {
+  return ids.filter((id) => !/embed|rerank|retriever|guard|safety|reward|parse|ocr|tts|asr|whisper|riva|flux|sdxl|diffusion|stable-|clip|detector|deplot|paligemma|kosmos|vila|neva|fuyu|cosmos|bge|e5-|nvclip|grounding|audio2|canary|parakeet/i.test(id)).sort();
+}
+
+/* ---------- quais modelos do Gemini realmente funcionam ---------- */
+
+/** Modelos da lista do Google que nem servem para conversa (voz, imagem, vídeo, embeddings...). */
+export function isChatGeminiModel(name: string, description = ''): boolean {
+  const n = name.replace(/^models\//, '');
+  if (!n.startsWith('gemini')) return false;
+  if (/tts|image|imagen|veo|embedding|aqa|live|native-audio|audio|robotics|computer-use|learnlm|exp-\d{4}/i.test(n)) return false;
+  return !/deprecated|descontinuad|will be (shut down|discontinued|removed)/i.test(description);
+}
+
+/**
+ * Resultado de um teste rápido num modelo: "funciona" quando respondeu, ou quando só está
+ * sobrecarregado no momento. Modelo aposentado, sem permissão ou com cota grátis zero ("limit: 0")
+ * fica de fora.
+ */
+export function probeSaysWorking(error: string): boolean {
+  if (!error || /^empty/.test(error)) return true;
+  if (isModelUnavailable(error)) return false;
+  if (/limit:\s*0\b|PERMISSION_DENIED|not allowed|API key not valid|INVALID_ARGUMENT|HTTP 400|HTTP 403/i.test(error)) return false;
+  return isModelBusy(error);
+}
+
+/** Pedido mínimo para ver se um modelo responde. */
+export const PROBE_REQUEST: GeminiRequest = { contents: [{ role: 'user', parts: [{ text: 'Responda apenas: OK' }] }], generationConfig: { maxOutputTokens: 16 } };
+
+/**
+ * Limpa a chave da NVIDIA colada pelo usuário: tira aspas, "Bearer ", "NVIDIA_API_KEY=" e espaços,
+ * ficando só com o trecho "nvapi-...".
+ */
+export function normalizeNvidiaKey(v: string): string {
+  const s = (v ?? '').trim().replace(/^["'`]+|["'`]+$/g, '');
+  const m = /nvapi-[A-Za-z0-9_\-]+/.exec(s);
+  if (m) return m[0];
+  return s.replace(/^(?:Authorization:\s*)?Bearer\s+/i, '').replace(/^\w+=/, '').trim();
+}
+
+/** Erro da NVIDIA que significa "essa chave não é uma chave válida da API". */
+export function isNvidiaBadKey(error: string): boolean {
+  return error === 'bad_key' || /JWT|HTTP 401|Unauthorized|Authentication failed|invalid.*(key|token)/i.test(error);
 }

@@ -1,6 +1,6 @@
 // Service worker: abre/foca o WhatsApp Web, recarrega a aba ao instalar e faz os fetch dos webhooks.
 
-import { GEMINI_ORIGIN, INTERACTIONS_REVISION, INTERACTIONS_URL, defaultAiSettings, modelPath, parseGeminiResponse, parseInteractionsResponse, shouldTryInteractions, toInteractionsRequest, type AiSettings, type GeminiRequest } from '../shared/ai';
+import { normalizeNvidiaKey, PROBE_REQUEST, isChatGeminiModel, probeSaysWorking, NVIDIA_CHAT_URL, NVIDIA_MODELS_URL, NVIDIA_ORIGIN, filterNvidiaModels, parseOpenAiResponse, toOpenAiRequest, type AiProvider, GEMINI_ORIGIN, INTERACTIONS_REVISION, INTERACTIONS_URL, defaultAiSettings, modelPath, parseGeminiResponse, parseInteractionsResponse, shouldTryInteractions, toInteractionsRequest, type AiSettings, type GeminiRequest } from '../shared/ai';
 import {
   MSG_AI_GENERATE,
   MSG_AI_MODELS,
@@ -114,10 +114,10 @@ async function aiSettings(): Promise<AiSettings> {
   return { ...defaultAiSettings(), ...(s.ai ?? {}) };
 }
 
-async function geminiFetch(url: string, init: RequestInit, key: string): Promise<{ ok: boolean; json: unknown; status: number }> {
+async function geminiFetch(url: string, init: RequestInit, key: string, timeoutMs = 90_000): Promise<{ ok: boolean; json: unknown; status: number }> {
   if (!(await hasPermission(GEMINI_ORIGIN))) throw new Error('no_permission');
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 90_000);
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     const res = await fetch(url, {
       ...init,
@@ -141,7 +141,53 @@ async function viaInteractions(request: GeminiRequest, model: string, key: strin
   return parsed.ok ? { ok: true, text: parsed.text } : { ok: false, error: parsed.error === 'empty' && !r.ok ? `HTTP ${r.status}` : parsed.error };
 }
 
-async function aiGenerate(request: GeminiRequest, model?: string): Promise<{ ok: boolean; text?: string; error?: string }> {
+async function nvidiaFetch(url: string, init: RequestInit, key: string): Promise<{ ok: boolean; json: unknown; status: number }> {
+  if (!(await hasPermission(NVIDIA_ORIGIN))) throw new Error('no_permission');
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 90_000);
+  try {
+    const res = await fetch(url, {
+      ...init,
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${key}` },
+      credentials: 'omit',
+      signal: ctrl.signal,
+    });
+    const json = await res.json().catch(() => ({}));
+    return { ok: res.ok, json, status: res.status };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function nvidiaGenerate(request: GeminiRequest, model?: string): Promise<{ ok: boolean; text?: string; error?: string }> {
+  try {
+    const ai = await aiSettings();
+    const key = normalizeNvidiaKey(ai.nvidiaKey);
+    if (!key) return { ok: false, error: 'no_key' };
+    if (!key.startsWith('nvapi-')) return { ok: false, error: 'bad_key' };
+    const r = await nvidiaFetch(NVIDIA_CHAT_URL, { method: 'POST', body: JSON.stringify(toOpenAiRequest(request, model || ai.nvidiaModel)) }, key);
+    const parsed = parseOpenAiResponse(r.json, r.status);
+    return parsed.ok ? { ok: true, text: parsed.text } : { ok: false, error: parsed.error };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+async function nvidiaModels(): Promise<{ ok: boolean; models?: string[]; error?: string }> {
+  try {
+    const ai = await aiSettings();
+    if (!ai.nvidiaKey.trim()) return { ok: false, error: 'no_key' };
+    const r = await nvidiaFetch(NVIDIA_MODELS_URL, { method: 'GET' }, ai.nvidiaKey.trim());
+    const j = r.json as { data?: { id: string }[]; detail?: string; error?: { message?: string } };
+    if (!r.ok) return { ok: false, error: j?.error?.message || j?.detail || `HTTP ${r.status}` };
+    return { ok: true, models: filterNvidiaModels((j.data ?? []).map((m) => m.id)) };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+async function aiGenerate(request: GeminiRequest, model?: string, provider?: AiProvider): Promise<{ ok: boolean; text?: string; error?: string }> {
+  if (provider === 'nvidia') return nvidiaGenerate(request, model);
   try {
     const ai = await aiSettings();
     const key = ai.apiKey.trim();
@@ -170,18 +216,55 @@ async function aiGenerate(request: GeminiRequest, model?: string): Promise<{ ok:
   }
 }
 
-async function aiModels(): Promise<{ ok: boolean; models?: string[]; error?: string }> {
+/** Manda um pedido mínimo ao modelo para saber se ele responde de verdade com esta chave. */
+async function geminiWorks(model: string, key: string): Promise<boolean> {
+  try {
+    if (preferInteractions) {
+      const v = await viaInteractions(PROBE_REQUEST, model, key);
+      return v.ok || probeSaysWorking(v.error ?? '');
+    }
+    const r = await geminiFetch(modelPath(model), { method: 'POST', body: JSON.stringify(PROBE_REQUEST) }, key, 25_000);
+    if (r.ok) return true;
+    const j = r.json as { error?: { message?: string; status?: string } };
+    const error = `${j?.error?.message ?? ''} ${j?.error?.status ?? ''} HTTP ${r.status}`;
+    if (shouldTryInteractions(error)) {
+      const v = await viaInteractions(PROBE_REQUEST, model, key);
+      return v.ok || probeSaysWorking(v.error ?? '');
+    }
+    return probeSaysWorking(error);
+  } catch {
+    return false;
+  }
+}
+
+/** Testa vários modelos ao mesmo tempo (4 por vez) e devolve só os que funcionam, na ordem da lista. */
+async function workingGeminiModels(models: string[], key: string): Promise<string[]> {
+  const ok = new Array<boolean>(models.length).fill(false);
+  let next = 0;
+  const worker = async () => {
+    while (next < models.length) {
+      const i = next++;
+      ok[i] = await geminiWorks(models[i], key);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(4, models.length) }, worker));
+  return models.filter((_, i) => ok[i]);
+}
+
+async function aiModels(provider?: AiProvider, probe = false): Promise<{ ok: boolean; models?: string[]; error?: string }> {
+  if (provider === 'nvidia') return nvidiaModels();
   try {
     const ai = await aiSettings();
     if (!ai.apiKey.trim()) return { ok: false, error: 'no_key' };
     const r = await geminiFetch(`${GEMINI_ORIGIN}/v1beta/models?pageSize=200`, { method: 'GET' }, ai.apiKey.trim());
-    const j = r.json as { models?: { name: string; supportedGenerationMethods?: string[] }[]; error?: { message?: string } };
+    const j = r.json as { models?: { name: string; description?: string; supportedGenerationMethods?: string[] }[]; error?: { message?: string } };
     if (!r.ok) return { ok: false, error: j?.error?.message || `HTTP ${r.status}` };
     const models = (j.models ?? [])
       .filter((m) => (m.supportedGenerationMethods ?? []).includes('generateContent'))
-      .map((m) => m.name.replace(/^models\//, ''))
-      .filter((n) => n.startsWith('gemini'));
-    return { ok: true, models };
+      .filter((m) => isChatGeminiModel(m.name, m.description ?? ''))
+      .map((m) => m.name.replace(/^models\//, ''));
+    // a lista do Google ainda traz modelos aposentados ou sem cota grátis: só fica o que responde
+    return { ok: true, models: probe ? await workingGeminiModels(models, ai.apiKey.trim()) : models };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : String(e) };
   }
@@ -225,12 +308,13 @@ chrome.runtime.onMessage.addListener((msg: { type?: string; origin?: string } & 
     return true;
   }
   if (msg?.type === MSG_AI_GENERATE) {
-    const m = msg as unknown as { request: GeminiRequest; model?: string };
-    aiGenerate(m.request, typeof m.model === 'string' ? m.model : undefined).then(sendResponse);
+    const m = msg as unknown as { request: GeminiRequest; model?: string; provider?: AiProvider };
+    aiGenerate(m.request, typeof m.model === 'string' ? m.model : undefined, m.provider === 'nvidia' ? 'nvidia' : 'gemini').then(sendResponse);
     return true;
   }
   if (msg?.type === MSG_AI_MODELS) {
-    aiModels().then(sendResponse);
+    const m = msg as { provider?: AiProvider; probe?: boolean };
+    aiModels(m.provider === 'nvidia' ? 'nvidia' : 'gemini', m.probe === true).then(sendResponse);
     return true;
   }
   if (msg?.type === MSG_FETCH_FILE && typeof (msg as { url?: string }).url === 'string') {

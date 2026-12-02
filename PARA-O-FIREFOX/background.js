@@ -3,14 +3,28 @@
   // src/shared/ai.ts
   var GEMINI_ORIGIN = "https://generativelanguage.googleapis.com";
   var DEFAULT_GEMINI_MODEL = "gemini-3.8-flash";
+  var NVIDIA_ORIGIN = "https://integrate.api.nvidia.com";
+  var NVIDIA_CHAT_URL = `${NVIDIA_ORIGIN}/v1/chat/completions`;
+  var NVIDIA_MODELS_URL = `${NVIDIA_ORIGIN}/v1/models`;
+  var DEFAULT_NVIDIA_MODEL = "meta/llama-3.3-70b-instruct";
   function defaultAiSettings() {
     return {
+      provider: "gemini",
+      fallback: true,
       apiKey: "",
       model: DEFAULT_GEMINI_MODEL,
+      nvidiaKey: "",
+      nvidiaModel: DEFAULT_NVIDIA_MODEL,
       instructions: "",
       translateTo: "português do Brasil",
       temperature: 0.7
     };
+  }
+  function isModelUnavailable(error) {
+    return /no longer available|not found for API version|is not found|is not supported for generateContent|has been deprecated|was deprecated|HTTP 404/i.test(error);
+  }
+  function isModelBusy(error) {
+    return /high demand|overloaded|currently unavailable|UNAVAILABLE|try again later|HTTP 503|HTTP 500|RESOURCE_EXHAUSTED|Too Many Requests|rate limit|HTTP 429|HTTP 502|HTTP 504/i.test(error);
   }
   function modelPath(model) {
     const m = (model || DEFAULT_GEMINI_MODEL).trim().replace(/^models\//, "");
@@ -68,6 +82,51 @@ Escreva só a próxima mensagem de "Você".`;
     if (!text && Array.isArray(j?.outputs)) text = j.outputs.filter((o) => o.type === "text").map((o) => o.text ?? "").join("");
     text = text.trim();
     return text ? { ok: true, text } : { ok: false, error: "empty" };
+  }
+  function hasMedia(req) {
+    return req.contents.some((c) => c.parts.some((p) => !!p.inline_data));
+  }
+  function toOpenAiRequest(req, model) {
+    if (hasMedia(req)) throw new Error("media_unsupported");
+    const messages = [];
+    const system = (req.systemInstruction?.parts ?? []).map((p) => p.text ?? "").filter(Boolean).join("\n\n");
+    if (system) messages.push({ role: "system", content: system });
+    for (const c of req.contents) messages.push({ role: c.role === "model" ? "assistant" : "user", content: c.parts.map((p) => p.text ?? "").join("\n") });
+    const out = { model: (model || DEFAULT_NVIDIA_MODEL).trim(), messages, stream: false };
+    const g = req.generationConfig;
+    if (g?.temperature !== void 0) out.temperature = g.temperature;
+    if (g?.maxOutputTokens) out.max_tokens = g.maxOutputTokens;
+    return out;
+  }
+  function parseOpenAiResponse(json, status = 200) {
+    const j = json;
+    const err = typeof j?.error === "string" ? j.error : j?.error?.message || j?.detail || (status >= 400 ? j?.title : "");
+    if (err || status >= 400) return { ok: false, error: `${err || "erro"}${status >= 400 ? ` (HTTP ${status})` : ""}` };
+    const raw = j?.choices?.[0]?.message?.content ?? "";
+    const text = String(raw).replace(/<think>[\s\S]*?<\/think>/gi, "").replace(/^[\s\S]*<\/think>/i, "").trim();
+    return text ? { ok: true, text } : { ok: false, error: "empty" };
+  }
+  function filterNvidiaModels(ids) {
+    return ids.filter((id) => !/embed|rerank|retriever|guard|safety|reward|parse|ocr|tts|asr|whisper|riva|flux|sdxl|diffusion|stable-|clip|detector|deplot|paligemma|kosmos|vila|neva|fuyu|cosmos|bge|e5-|nvclip|grounding|audio2|canary|parakeet/i.test(id)).sort();
+  }
+  function isChatGeminiModel(name, description = "") {
+    const n = name.replace(/^models\//, "");
+    if (!n.startsWith("gemini")) return false;
+    if (/tts|image|imagen|veo|embedding|aqa|live|native-audio|audio|robotics|computer-use|learnlm|exp-\d{4}/i.test(n)) return false;
+    return !/deprecated|descontinuad|will be (shut down|discontinued|removed)/i.test(description);
+  }
+  function probeSaysWorking(error) {
+    if (!error || /^empty/.test(error)) return true;
+    if (isModelUnavailable(error)) return false;
+    if (/limit:\s*0\b|PERMISSION_DENIED|not allowed|API key not valid|INVALID_ARGUMENT|HTTP 400|HTTP 403/i.test(error)) return false;
+    return isModelBusy(error);
+  }
+  var PROBE_REQUEST = { contents: [{ role: "user", parts: [{ text: "Responda apenas: OK" }] }], generationConfig: { maxOutputTokens: 16 } };
+  function normalizeNvidiaKey(v) {
+    const s = (v ?? "").trim().replace(/^["'`]+|["'`]+$/g, "");
+    const m = /nvapi-[A-Za-z0-9_\-]+/.exec(s);
+    if (m) return m[0];
+    return s.replace(/^(?:Authorization:\s*)?Bearer\s+/i, "").replace(/^\w+=/, "").trim();
   }
 
   // src/shared/protocol.ts
@@ -167,10 +226,10 @@ Escreva só a próxima mensagem de "Você".`;
     const s = raw["ww.settings"] ?? {};
     return { ...defaultAiSettings(), ...s.ai ?? {} };
   }
-  async function geminiFetch(url, init, key) {
+  async function geminiFetch(url, init, key, timeoutMs = 9e4) {
     if (!await hasPermission(GEMINI_ORIGIN)) throw new Error("no_permission");
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 9e4);
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
     try {
       const res = await fetch(url, {
         ...init,
@@ -190,7 +249,50 @@ Escreva só a próxima mensagem de "Você".`;
     const parsed = parseInteractionsResponse(r.json);
     return parsed.ok ? { ok: true, text: parsed.text } : { ok: false, error: parsed.error === "empty" && !r.ok ? `HTTP ${r.status}` : parsed.error };
   }
-  async function aiGenerate(request, model) {
+  async function nvidiaFetch(url, init, key) {
+    if (!await hasPermission(NVIDIA_ORIGIN)) throw new Error("no_permission");
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 9e4);
+    try {
+      const res = await fetch(url, {
+        ...init,
+        headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: `Bearer ${key}` },
+        credentials: "omit",
+        signal: ctrl.signal
+      });
+      const json = await res.json().catch(() => ({}));
+      return { ok: res.ok, json, status: res.status };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  async function nvidiaGenerate(request, model) {
+    try {
+      const ai = await aiSettings();
+      const key = normalizeNvidiaKey(ai.nvidiaKey);
+      if (!key) return { ok: false, error: "no_key" };
+      if (!key.startsWith("nvapi-")) return { ok: false, error: "bad_key" };
+      const r = await nvidiaFetch(NVIDIA_CHAT_URL, { method: "POST", body: JSON.stringify(toOpenAiRequest(request, model || ai.nvidiaModel)) }, key);
+      const parsed = parseOpenAiResponse(r.json, r.status);
+      return parsed.ok ? { ok: true, text: parsed.text } : { ok: false, error: parsed.error };
+    } catch (e) {
+      return { ok: false, error: e instanceof Error ? e.message : String(e) };
+    }
+  }
+  async function nvidiaModels() {
+    try {
+      const ai = await aiSettings();
+      if (!ai.nvidiaKey.trim()) return { ok: false, error: "no_key" };
+      const r = await nvidiaFetch(NVIDIA_MODELS_URL, { method: "GET" }, ai.nvidiaKey.trim());
+      const j = r.json;
+      if (!r.ok) return { ok: false, error: j?.error?.message || j?.detail || `HTTP ${r.status}` };
+      return { ok: true, models: filterNvidiaModels((j.data ?? []).map((m) => m.id)) };
+    } catch (e) {
+      return { ok: false, error: e instanceof Error ? e.message : String(e) };
+    }
+  }
+  async function aiGenerate(request, model, provider) {
+    if (provider === "nvidia") return nvidiaGenerate(request, model);
     try {
       const ai = await aiSettings();
       const key = ai.apiKey.trim();
@@ -217,15 +319,47 @@ Escreva só a próxima mensagem de "Você".`;
       return { ok: false, error: e instanceof Error ? e.message : String(e) };
     }
   }
-  async function aiModels() {
+  async function geminiWorks(model, key) {
+    try {
+      if (preferInteractions) {
+        const v = await viaInteractions(PROBE_REQUEST, model, key);
+        return v.ok || probeSaysWorking(v.error ?? "");
+      }
+      const r = await geminiFetch(modelPath(model), { method: "POST", body: JSON.stringify(PROBE_REQUEST) }, key, 25e3);
+      if (r.ok) return true;
+      const j = r.json;
+      const error = `${j?.error?.message ?? ""} ${j?.error?.status ?? ""} HTTP ${r.status}`;
+      if (shouldTryInteractions(error)) {
+        const v = await viaInteractions(PROBE_REQUEST, model, key);
+        return v.ok || probeSaysWorking(v.error ?? "");
+      }
+      return probeSaysWorking(error);
+    } catch {
+      return false;
+    }
+  }
+  async function workingGeminiModels(models, key) {
+    const ok = new Array(models.length).fill(false);
+    let next = 0;
+    const worker = async () => {
+      while (next < models.length) {
+        const i = next++;
+        ok[i] = await geminiWorks(models[i], key);
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(4, models.length) }, worker));
+    return models.filter((_, i) => ok[i]);
+  }
+  async function aiModels(provider, probe = false) {
+    if (provider === "nvidia") return nvidiaModels();
     try {
       const ai = await aiSettings();
       if (!ai.apiKey.trim()) return { ok: false, error: "no_key" };
       const r = await geminiFetch(`${GEMINI_ORIGIN}/v1beta/models?pageSize=200`, { method: "GET" }, ai.apiKey.trim());
       const j = r.json;
       if (!r.ok) return { ok: false, error: j?.error?.message || `HTTP ${r.status}` };
-      const models = (j.models ?? []).filter((m) => (m.supportedGenerationMethods ?? []).includes("generateContent")).map((m) => m.name.replace(/^models\//, "")).filter((n) => n.startsWith("gemini"));
-      return { ok: true, models };
+      const models = (j.models ?? []).filter((m) => (m.supportedGenerationMethods ?? []).includes("generateContent")).filter((m) => isChatGeminiModel(m.name, m.description ?? "")).map((m) => m.name.replace(/^models\//, ""));
+      return { ok: true, models: probe ? await workingGeminiModels(models, ai.apiKey.trim()) : models };
     } catch (e) {
       return { ok: false, error: e instanceof Error ? e.message : String(e) };
     }
@@ -266,11 +400,12 @@ Escreva só a próxima mensagem de "Você".`;
     }
     if (msg?.type === MSG_AI_GENERATE) {
       const m = msg;
-      aiGenerate(m.request, typeof m.model === "string" ? m.model : void 0).then(sendResponse);
+      aiGenerate(m.request, typeof m.model === "string" ? m.model : void 0, m.provider === "nvidia" ? "nvidia" : "gemini").then(sendResponse);
       return true;
     }
     if (msg?.type === MSG_AI_MODELS) {
-      aiModels().then(sendResponse);
+      const m = msg;
+      aiModels(m.provider === "nvidia" ? "nvidia" : "gemini", m.probe === true).then(sendResponse);
       return true;
     }
     if (msg?.type === MSG_FETCH_FILE && typeof msg.url === "string") {

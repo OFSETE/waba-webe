@@ -46,17 +46,18 @@ export async function saveMsgCache(list: CachedMsg[]): Promise<void> {
   await chrome.storage.local.set({ [MSG_CACHE_KEY]: list });
 }
 
-/** Backup completo em JSON (sem o cache de mensagens recentes e SEM a chave de API da IA). */
+/** Backup completo em JSON (sem o cache de mensagens recentes e SEM as chaves de API da IA). */
 export function exportBackup(data: WwData): string {
-  const safe: WwData = { ...data, settings: { ...data.settings, ai: { ...data.settings.ai, apiKey: '' } } };
+  const safe: WwData = { ...data, settings: { ...data.settings, ai: { ...data.settings.ai, apiKey: '', nvidiaKey: '' } } };
   return JSON.stringify({ app: 'waba-webe', format: 1, exportedAt: new Date().toISOString(), data: safe }, null, 2);
 }
 
 /** Importa um backup; a chave de API já salva neste navegador é mantida quando o backup não traz uma. */
-export function parseBackup(text: string, currentApiKey = ''): WwData {
+export function parseBackup(text: string, currentApiKey = '', currentNvidiaKey = ''): WwData {
   const j = JSON.parse(text) as { app?: string; data?: Partial<WwData> };
   if (!j || j.app !== 'waba-webe' || !j.data) throw new Error('invalid_backup');
   const d = mergeData(j.data);
   if (!d.settings.ai.apiKey) d.settings.ai.apiKey = currentApiKey;
+  if (!d.settings.ai.nvidiaKey) d.settings.ai.nvidiaKey = currentNvidiaKey;
   return d;
 }
